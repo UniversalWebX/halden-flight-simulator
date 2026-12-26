@@ -22,6 +22,10 @@ threshold with flaps, close the throttle and hold the nose up. `Esc` opens the m
 Open **Multiplayer** in the menu, pick a nickname and join the public room, or use a private code to share with friends.
 Up to 16 pilots fit in a room. Everyone in a room shares its weather and time. Aircraft pass through each other.
 
+**Copilot** next to a pilot asks to share their cockpit. Once they accept, press `T` to give or take the controls. Whoever has
+the controls runs the flight on their own computer, so flying never feels delayed. The other pilot can still work the flaps,
+lights and autopilot.
+
 The relay in `server/` needs only Node: `node server/server.js` runs it on port 8173, which the game uses when opened from
 `localhost`. It keeps no accounts and stores nothing.
 

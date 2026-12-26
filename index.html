@@ -22,6 +22,8 @@
 </div>
 <div id="tags" aria-hidden="true"></div>
 <div id="chip" hidden></div>
+<div id="crew" hidden><span id="crew-t"></span><button id="crew-s"></button><button id="crew-x">Leave</button></div>
+<div id="ask" role="alertdialog" aria-labelledby="ask-t" hidden><p id="ask-t"></p><div class="row"><button id="ask-y" class="main">Accept (Enter)</button><button id="ask-n">Decline</button></div></div>
 <div id="toast" role="status"></div>
 <div id="paused" hidden>Paused. Press Space to continue.</div>
 
@@ -43,6 +45,7 @@
   </div>
   <div class="pane" id="t-net" hidden>
     <p class="note">Fly with other people and see each other in the sky. Use a nickname: everyone in the room can see it.</p>
+    <p class="note"><b>Fly with</b> puts your own plane beside theirs. <b>Copilot</b> asks to sit in their right seat, where you can both use the controls.</p>
     <label class="f">Pilot name<input id="n-name" maxlength="16" autocomplete="off" spellcheck="false"></label>
     <label class="f">Aircraft colour<select id="n-col"></select></label>
     <fieldset><legend>Room</legend><label class="c"><input type="radio" name="n-kind" id="n-pub">Public, anyone can join</label><label class="c"><input type="radio" name="n-kind" id="n-priv">Private, with a code</label></fieldset>
