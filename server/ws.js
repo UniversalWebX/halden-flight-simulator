@@ -2,12 +2,13 @@
 const crypto = require('crypto');
 class Socket {
   constructor(sock, max) { this.s = sock; this.max = max; this.buf = Buffer.alloc(0); this.open = true; this.closing = false; this.alive = true; this.onmessage = this.onclose = () => { }; sock.setNoDelay(true); sock.setTimeout(0); sock.on('data', d => this.data(d)); sock.on('close', () => this.end()); sock.on('error', () => this.end()); }
-  end() { if (!this.open) return; this.open = false; this.s.destroy(); this.onclose(); }
+  gone() { if (this.left) return; this.left = true; this.onclose(); } // tell the room at once, even if a proxy keeps the connection open
+  end() { if (!this.open) return; this.open = false; this.s.destroy(); this.gone(); }
   frame(op, data) { const n = data.length, h = n < 126 ? Buffer.from([0x80 | op, n]) : n < 65536 ? Buffer.from([0x80 | op, 126, n >> 8, n & 255]) : null; if (!h) return null; return Buffer.concat([h, data]); }
   raw(f) { if (!this.open || !f) return; if (this.s.writableLength > 262144) return this.end(); this.s.write(f); } // drop clients that stop reading
   send(o) { this.raw(this.frame(1, Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)))); }
   ping() { this.raw(this.frame(9, Buffer.alloc(0))); }
-  close(code, why = "") { if (!this.open || this.closing) return; const b = Buffer.alloc(2 + Buffer.byteLength(why)); b.writeUInt16BE(code); b.write(why, 2); this.raw(this.frame(8, b)); this.closing = true; this.s.end(); setTimeout(() => this.end(), 500).unref(); }
+  close(code, why = "") { if (!this.open || this.closing) return; const b = Buffer.alloc(2 + Buffer.byteLength(why)); b.writeUInt16BE(code); b.write(why, 2); this.raw(this.frame(8, b)); this.closing = true; this.gone(); this.s.end(); setTimeout(() => this.end(), 500).unref(); }
   data(d) {
     if (!this.open || this.closing) return; this.buf = this.buf.length ? Buffer.concat([this.buf, d]) : d;
     while (this.open && !this.closing && this.buf.length >= 2) {
