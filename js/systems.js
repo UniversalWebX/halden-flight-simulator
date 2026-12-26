@@ -1,0 +1,42 @@
+// Navigation radio (ILS / direct-to) and a KAP140-style two-axis autopilot.
+(function () {
+  const { clamp, wrap180, wrap360, DEG, FT, NM } = FS;
+  // A runway end: {apt, id, n, e, elev, hdg, len} where n/e is the landing threshold
+  FS.navSolve = function (ac, rw) {
+    if (!rw) return null;
+    const h = rw.hdg * DEG, dn = ac.pos[0] - rw.n, de = ac.pos[1] - rw.e, along = -(dn * Math.cos(h) + de * Math.sin(h)), xte = -dn * Math.sin(h) + de * Math.cos(h); // along: distance still to threshold; xte: right of centreline
+    const locD = along + rw.len + 300, loc = Math.atan2(xte, Math.max(locD, 1)) / DEG, gsD = along + 300, hgt = ac.pos[2] - 1.2 - rw.elev, gs = Math.atan2(hgt, Math.max(gsD, 1)) / DEG;
+    const dist = Math.hypot(dn, de), brg = wrap360(Math.atan2(-de, -dn) / DEG);
+    return { along, xte, loc, gs: gs - 3, dist, brg, locValid: locD > 0 && dist < 25 * NM && Math.abs(loc) < 35, gsValid: gsD > 0 && dist < 12 * NM && Math.abs(loc) < 10, crs: rw.hdg };
+  };
+  class Autopilot {
+    constructor(ac) { this.ac = ac; this.on = false; this.hdgBug = 0; this.altSel = 3000; this.vsSel = 0; this.lat = 'ROL'; this.vert = 'VS'; this.I = 0; this.nav = null; this.bankT = 0; this.gsCap = false; }
+    engage() { const a = this.ac; this.on = true; this.I = a.euler[1]; this.bankT = 0; this.vsSel = Math.round(a.out.vs / FT * 60 / 100) * 100; this.lat = 'ROL'; this.vert = 'VS'; this.gsCap = false; }
+    disengage() { this.on = false; }
+    toggle() { this.on ? this.disengage() : this.engage(); }
+    setLat(m) { this.lat = this.lat === m ? 'ROL' : m; if (m !== 'APR') this.gsCap = false; }
+    setVert(m) { if (m === 'ALT') this.altSel = Math.round(this.ac.pos[2] / FT); this.vert = m; }
+    update(dt) {
+      if (!this.on) return; const a = this.ac, [ph, th, ps] = a.euler, c = a.ctl;
+      if (a.crashed || Math.abs(ph) > 1.1 || Math.abs(th) > .7) { this.disengage(); this.tripped = true; return; }
+      const nav = this.nav && FS.navSolve(a, this.nav), track = Math.atan2(a.vel[1], a.vel[0]) / DEG, hdg = ps / DEG;
+      let bt = 0;
+      if (this.lat === 'HDG') bt = wrap180(this.hdgBug - hdg) * 1.1;
+      else if (this.lat === 'NAV' && nav) bt = wrap180(nav.brg - track) * 1.1;
+      else if (this.lat === 'APR' && nav) { if (nav.locValid) { const icpt = clamp(-nav.xte * .055, -35, 35); bt = wrap180(nav.crs + icpt - track) * 1.3; } else bt = wrap180(this.hdgBug - hdg) * 1.1; }
+      bt = clamp(bt, -20, 20) * DEG; this.bankT += clamp(bt - this.bankT, -.09 * dt, .09 * dt);
+      c.ail = clamp((this.bankT - ph) * 1.9 - a.w[0] * .55, -.6, .6);
+      // vertical
+      const vs = a.out.vs / FT * 60; let vT = this.vsSel; const err = this.altSel - a.pos[2] / FT;
+      if (this.vert === 'ALTS' || this.vert === 'ALT') vT = clamp(err * 5, -600, 600);
+      else if (this.vert === 'VS' && this.armAlt && Math.abs(err) < 120) this.vert = 'ALT_';
+      if (this.vert === 'ALT_') vT = clamp(err * 5, -600, 600);
+      if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, -1100, 200); } }
+      const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < 60 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * dt, -.25, .28);
+      const tT = clamp(this.I + eVS * .012, -.2, .24); c.ele = clamp((tT - th) * 3.6 - a.w[1] * 1.1, -.7, .7); c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
+      if (this.auto2) c.rud = clamp(a.out.beta * 3, -.5, .5);
+    }
+    get modes() { return this.on ? ['AP', this.lat === 'APR' ? (this.nav ? 'APR' : 'APR') : this.lat, this.gsCap ? 'GS' : this.vert === 'VS' ? 'VS' : 'ALT'] : ['', '', '']; }
+  }
+  FS.Autopilot = Autopilot;
+})();

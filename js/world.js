@@ -1,0 +1,128 @@
+// Procedural world: an island region ~100 km across. One height grid feeds both physics and graphics, so wheels touch what you see.
+function worldModule(FS) {
+  const { clamp, lerp, smooth, DEG, rng } = FS;
+  const N = 2048, CELL = 50, HALF = N * CELL / 2;
+  // --- gradient noise
+  const P = new Uint8Array(512), GX = new Float32Array(256), GY = new Float32Array(256);
+  { const r = rng(90210), a = [...Array(256).keys()]; for (let i = 255; i > 0; i--) { const j = r() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } for (let i = 0; i < 512; i++) P[i] = a[i & 255]; for (let i = 0; i < 256; i++) { const t = r() * 6.2831853; GX[i] = Math.cos(t); GY[i] = Math.sin(t); } }
+  function noise(x, y) {
+    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, X = xi & 255, Y = yi & 255;
+    const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
+    const a = P[P[X] + Y], b = P[P[X + 1] + Y], c = P[P[X] + Y + 1], d = P[P[X + 1] + Y + 1];
+    const n0 = GX[a] * fx + GY[a] * fy, n1 = GX[b] * (fx - 1) + GY[b] * fy, n2 = GX[c] * fx + GY[c] * (fy - 1), n3 = GX[d] * (fx - 1) + GY[d] * (fy - 1);
+    return ((n0 + (n1 - n0) * u) * (1 - v) + (n2 + (n3 - n2) * u) * v) * 1.5;
+  }
+  const fbm = (x, y, o) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * noise(x, y); x = x * 2.03 + 17.1; y = y * 2.03 - 9.4; a *= .5; } return s; };
+  function ridged(x, y, o) { let s = 0, a = .55, w = 1; for (let i = 0; i < o; i++) { let r = 1 - Math.abs(noise(x, y)); r *= r; r *= w; w = clamp(r * 1.9, 0, 1); s += a * r; x = x * 2.07 + 5.3; y = y * 2.07 + 11.7; a *= .48; } return s; }
+
+  function rawHeight(e, n) {
+    let x = e / 1000, y = n / 1000; if (x * x + y * y > 4300) return -40;
+    const wx = fbm(x * .045 + 3.1, y * .045, 3) * 9, wy = fbm(x * .045 - 8.2, y * .045 + 4.4, 3) * 9;
+    const r = Math.hypot((x + wx) / 47, (y + wy) / 45), land = 1.05 - r * r * r * 1.15 + fbm(x * .05 + 40, y * .05, 4) * .75;
+    const cont = smooth(.30, .56, land); if (cont <= 0) return -40;
+    const mt = smooth(.02, .85, .42 + fbm(x * .03 + 11, y * .03 - 7, 3) * 1.1 + (x * .55 + y * .84) * .021);
+    const hill = fbm(x * .13, y * .13, 5), roll = fbm(x * .5 + 9, y * .5, 4);
+    let h = 26 + (hill + .32) * 105 * (.35 + mt) + roll * 26;
+    if (mt > 0) h += mt * mt * ridged((x + wx * .3) * .062 + 2, (y + wy * .3) * .062, 7) * 2050 * (.55 + .45 * mt);
+    // sea-level rivers winding through the lowlands
+    const rv = Math.abs(noise(x * .042 + wx * .035 + 60, y * .042 + wy * .035 + 20) + noise(x * .21, y * .21) * .09), k = (1 - smooth(.016, .10, rv)) * (1 - smooth(.10, .42, mt));
+    h = lerp(h, -5 + Math.max(0, h) * .04, smooth(0, 1, k * 1.15));
+    return lerp(-40, Math.max(h, k > .4 ? -9 : 3), smooth(0, 1, cont)) ;
+  }
+
+  // hdg = lower-numbered end heading (true). ils=true for approach lights/ILS.
+  const AIRPORTS = [];
+  const TOWNS = [];
+  const ROADS = [];
+
+  const W = {
+    N, CELL, HALF, AIRPORTS, TOWNS, ROADS, noise, fbm, rawHeight, H: null, cover: null,
+    height(n, e) { // bilinear, sea clamped to 0
+      const x = clamp((e + HALF) / CELL, 0, N - 1.001), y = clamp((n + HALF) / CELL, 0, N - 1.001), i = x | 0, j = y | 0, fx = x - i, fy = y - j, H = W.H, k = j * N + i;
+      const h = (H[k] * (1 - fx) + H[k + 1] * fx) * (1 - fy) + (H[k + N] * (1 - fx) + H[k + N + 1] * fx) * fy; return h > 0 ? h : 0;
+    },
+    normal(n, e) { const d = 20, dn = (W.height(n + d, e) - W.height(n - d, e)) / (2 * d), de = (W.height(n, e + d) - W.height(n, e - d)) / (2 * d), l = Math.hypot(dn, de, 1); return [-dn / l, -de / l, -1 / l]; },
+    coverAt(n, e, c) { const i = clamp(Math.round((e + HALF) / CELL), 0, N - 1), j = clamp(Math.round((n + HALF) / CELL), 0, N - 1); return W.cover[(j * N + i) * 4 + c] / 255; },
+    // position in runway frame: [along from centre, right of centreline]
+    rwLocal(a, n, e) { const c = Math.cos(a.hdg * DEG), s = Math.sin(a.hdg * DEG), dn = n - a.n, de = e - a.e; return [dn * c + de * s, -dn * s + de * c]; },
+    rwPoint(a, along, right) { const c = Math.cos(a.hdg * DEG), s = Math.sin(a.hdg * DEG); return [a.n + along * c - right * s, a.e + along * s + right * c]; },
+    surface(n, e) {
+      for (const a of AIRPORTS) {
+        if (Math.abs(n - a.n) + Math.abs(e - a.e) > a.len * 1.6 + 900) continue; const [x, y] = W.rwLocal(a, n, e), hl = a.len / 2;
+        if (Math.abs(y) < a.wid / 2 + 2 && Math.abs(x) < hl + 60) return 'paved';
+        if (W.taxi(a, x, y)) return 'paved';
+      }
+      return W.height(n, e) <= .02 ? 'water' : 'grass';
+    },
+    // Taxiway layout (mirrored in the terrain shader): parallel taxiway, stubs, apron
+    taxi(a, x, y) { const hl = a.len / 2, ty = a.ty, tw = a.tw / 2; return Math.abs(y - ty) < tw && Math.abs(x) < hl || y > 0 && y < ty && (Math.abs(Math.abs(x) - hl + tw + 4) < tw || Math.abs(x) < tw) || Math.abs(x - a.ax) < a.al / 2 && y >= ty && y < ty + a.aw; },
+    ends() { return AIRPORTS.flatMap(a => [0, 1].map(k => { const p = W.rwPoint(a, (k ? 1 : -1) * a.len / 2, 0), hdg = (a.hdg + k * 180) % 360; return { apt: a, k, id: rwName(hdg), n: p[0], e: p[1], elev: a.elev, hdg, len: a.len, name: a.id + ' ' + rwName(hdg) }; })); }
+  };
+  const rwName = h => String(Math.round(h / 10) || 36).padStart(2, '0'); W.rwName = rwName;
+
+  const defA = (id, name, e, n, hdg, len, wid, ils, town) => { const big = len > 2000; AIRPORTS.push({ id, name, e, n, hdg, len, wid, ils, ty: big ? 170 : 95, tw: big ? 23 : 12, ax: big ? 100 : -len * .12, al: big ? 760 : 260, aw: big ? 260 : 110, big }); if (town) TOWNS.push({ e: e + town[0], n: n + town[1], r: town[2], name }); };
+  // id, name, east, north, heading, length, width, ILS, town [de, dn, radius]
+  defA('KPHN', 'Port Halden International', -18200, -10800, 100, 3000, 45, true, [-1500, 6800, 3900]);
+  defA('KEMR', 'Eastmere Regional', 1000, -10000, 40, 2100, 45, true, [3500, 3000, 2100]);
+  defA('KLQF', 'Lindqvist Field', -3200, -27800, 60, 1500, 30, false, [3300, -2600, 1500]);
+  defA('KWPT', 'Westpoint', -39300, -10700, 80, 1200, 23, false, [2600, 1500, 1000]);
+  defA('KNVL', 'Norvale Municipal', -28700, 4200, 170, 1600, 30, false, [2700, 2000, 1600]);
+  defA('KASH', 'Ashford Ridge', -9400, 13600, 20, 1000, 20, false, [-1500, -2300, 700]);
+  defA('KGUL', 'Gull Island', 11300, -37700, 75, 850, 18, false, null);
+
+  function finishAirports() { for (const a of AIRPORTS) { let s = 0, c = 0; for (let t = -1; t <= 1; t += .1) { const p = W.rwPoint(a, t * a.len / 2, 40); s += Math.max(4, rawHeight(p[1], p[0])); c++; } a.elev = a.fixElev ?? Math.round(s / c * 10) / 10; } }
+  function flatten(h, e, n) {
+    for (const a of AIRPORTS) {
+      const R = a.len / 2 + 4200; if (Math.abs(e - a.e) > R || Math.abs(n - a.n) > R) continue; const [x, y] = W.rwLocal(a, n, e), hl = a.len / 2;
+      const dx = Math.max(0, Math.abs(x) - hl - 260), dy = Math.max(0, y - (a.ty + a.aw + 90), -y - 160), d = Math.hypot(dx, dy);
+      const w = 1 - smooth(0, a.big ? 1100 : 700, d); h = lerp(h, a.elev, w);
+      // keep a clear approach corridor off each end
+      if (Math.abs(x) > hl) { const dd = Math.abs(x) - hl, lim = a.elev + dd * .028, side = 1 - smooth(250 + dd * .08, 700 + dd * .16, Math.abs(y)), fade = 1 - smooth(3000, 4200, dd); if (h > lim) h = lerp(h, lim, side * fade); }
+    }
+    return h;
+  }
+
+  // Heights and land cover for grid rows j0..j1. Pure function of the seed, so rows can be split across workers.
+  W.rows = function (j0, j1) {
+    if (AIRPORTS[0].elev === undefined) finishAirports();
+    const top = Math.min(N, j1 + 1), H = new Float32Array((top - j0) * N), C = new Uint8Array((j1 - j0) * N * 4);
+    for (let j = j0; j < top; j++) { const n = j * CELL - HALF; for (let i = 0; i < N; i++) { const e = i * CELL - HALF; H[(j - j0) * N + i] = flatten(rawHeight(e, n), e, n); } }
+    // cover: R forest, G urban, B farmland, A distance to nearest road
+    for (let j = j0; j < j1; j++) {
+      const n = j * CELL - HALF;
+      for (let i = 0; i < N; i++) {
+        const k = (j - j0) * N + i, h = H[k], o = k * 4; C[o + 3] = 255; if (h <= .5) continue; const e = i * CELL - HALF, x = e / 1000, y = n / 1000;
+        const i1 = Math.min(i + 1, N - 1), jn = Math.min(j + 1, N - 1), sl = Math.hypot(H[(j - j0) * N + i1] - h, H[(jn - j0) * N + i] - h) / CELL;
+        let ur = 0; for (const T of TOWNS) { const d = Math.hypot(e - T.e, n - T.n); if (d < T.r * 1.5) ur = Math.max(ur, smooth(1.15, .75, d / T.r + noise(x * 1.3, y * 1.3) * .5)); } ur *= 1 - smooth(.12, .22, sl); if (h < 2) ur = 0;
+        const fn = noise(x * .33 + 5, y * .33) * .6 + noise(x * 1.1, y * 1.1) * .35 + noise(x * 3.7, y * 3.7) * .2;
+        let fo = smooth(-.02, .16, fn + smooth(60, 420, h) * .42 - .08) * (1 - smooth(1050, 1380, h + fn * 200)) * (1 - smooth(.62, .95, sl)) * smooth(2, 7, h), fa = (1 - smooth(.05, .13, sl)) * (1 - smooth(190, 380, h)) * smooth(3, 8, h);
+        let ap = 1; for (const a of AIRPORTS) { if (Math.abs(e - a.e) > a.len + 1500 || Math.abs(n - a.n) > a.len + 1500) continue; const [ax, ay] = W.rwLocal(a, n, e), dx = Math.max(0, Math.abs(ax) - a.len / 2 - 300), dy = Math.max(0, ay - (a.ty + a.aw + 60), -ay - 130); ap = Math.min(ap, smooth(0, 160, Math.hypot(dx, dy)) * (Math.abs(ay) < 220 && Math.abs(ax) < a.len / 2 + 1100 ? 0 : 1)); }
+        fo *= ap * (1 - ur); fa *= ap * (1 - ur) * (1 - fo); ur *= ap; C[o] = fo * 255; C[o + 1] = ur * 255; C[o + 2] = fa * 255;
+      }
+    }
+    return { H: H.slice(0, (j1 - j0) * N), C };
+  };
+  W.generate = async function (progress) {
+    finishAirports(); const H = W.H = new Float32Array(N * N), C = W.cover = new Uint8Array(N * N * 4), STEP = 64; let next = 0, made = 0;
+    const put = (j0, r) => { H.set(r.H, j0 * N); C.set(r.C, j0 * N * 4); made += STEP; progress && progress(made / N * .97); };
+    const lanes = typeof Worker === 'undefined' || typeof Blob === 'undefined' ? 0 : clamp((navigator.hardwareConcurrency || 4) - 2, 1, 6); let ok = lanes > 0;
+    if (ok) {
+      const url = URL.createObjectURL(new Blob(['const FS={};(' + mathModule + ')(FS);(' + worldModule + ')(FS);onmessage=m=>{const r=FS.World.rows(m.data,m.data+' + STEP + ');postMessage({j:m.data,r},[r.H.buffer,r.C.buffer])}'], { type: 'text/javascript' }));
+      try { await Promise.all([...Array(lanes)].map(() => new Promise((res, rej) => { const w = new Worker(url), go = () => { if (next < N) { w.postMessage(next); next += STEP; } else { w.terminate(); res(); } }; w.onmessage = m => { put(m.data.j, m.data.r); go(); }; w.onerror = e => { w.terminate(); rej(e); }; go(); }))); } catch (e) { ok = false; made = 0; }
+    }
+    if (!ok) for (let j = 0; j < N; j += STEP) { put(j, W.rows(j, j + STEP)); if (progress) await new Promise(r => setTimeout(r, 0)); }
+    // roads: midpoint-displaced polylines stored as a distance field
+    const r = rng(77); const pts = [...TOWNS.map(T => [T.e, T.n])]; const done = new Set();
+    const link = (a, b) => { let L = [a, b]; for (let s = 0; s < 6; s++) { const M = [L[0]]; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], dx = q[0] - p[0], dy = q[1] - p[1], k = (r() - .5) * .26; M.push([(p[0] + q[0]) / 2 - dy * k, (p[1] + q[1]) / 2 + dx * k], q); } L = M; } ROADS.push(L); };
+    pts.forEach((p, i) => pts.map((q, j) => [Math.hypot(p[0] - q[0], p[1] - q[1]), j]).sort((a, b) => a[0] - b[0]).slice(1, 3).forEach(([d, j]) => { const key = Math.min(i, j) + '-' + Math.max(i, j); if (d < 45000 && !done.has(key)) { done.add(key); link(p, pts[j]); } }));
+    for (const a of AIRPORTS) { const p = W.rwPoint(a, a.ax, a.ty + a.aw + 40); let best = null, bd = 1e9; for (const T of TOWNS) { const d = Math.hypot(T.e - p[1], T.n - p[0]); if (d < bd) { bd = d; best = T; } } if (best && bd < 15000) link([p[1], p[0]], [best.e, best.n]); }
+    for (const L of ROADS) for (let i = 1; i < L.length; i++) {
+      const [ax, ay] = L[i - 1], [bx, by] = L[i], R = 260, i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R + HALF) / CELL)), i1 = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + R + HALF) / CELL)), j0 = Math.max(0, Math.floor((Math.min(ay, by) - R + HALF) / CELL)), j1 = Math.min(N - 1, Math.ceil((Math.max(ay, by) + R + HALF) / CELL)), dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      for (let j = j0; j <= j1; j++) for (let ii = i0; ii <= i1; ii++) { const px = ii * CELL - HALF - ax, py = j * CELL - HALF - ay, tt = clamp((px * dx + py * dy) / l2, 0, 1), d = Math.hypot(px - dx * tt, py - dy * tt), o = (j * N + ii) * 4 + 3; if (d < R) C[o] = Math.min(C[o], d / R * 255); }
+    }
+    for (const a of AIRPORTS) { const R = a.len / 2 + 500; const i0 = Math.max(0, Math.floor((a.e - R + HALF) / CELL)), j0 = Math.max(0, Math.floor((a.n - R + HALF) / CELL)), m = Math.ceil(2 * R / CELL); for (let j = j0; j < Math.min(N, j0 + m); j++) for (let i = i0; i < Math.min(N, i0 + m); i++) { const [x, y] = W.rwLocal(a, j * CELL - HALF, i * CELL - HALF); if (Math.abs(x) < a.len / 2 + 350 && y > -140 && y < a.ty + a.aw - 10) C[(j * N + i) * 4 + 3] = 255; } }
+    progress && progress(1);
+  };
+  FS.World = W;
+}
+worldModule(FS);

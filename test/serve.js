@@ -1,0 +1,3 @@
+// Tiny static server for development. Not needed to play: open index.html directly.
+const http = require('http'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..'), T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+http.createServer((q, s) => { const f = path.normalize(path.join(root, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html'))); if (!f.startsWith(root)) { s.writeHead(403); return s.end(); } fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(e ? 'Not found' : d); }); }).listen(8172, '127.0.0.1');

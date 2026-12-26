@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Halden Flight Simulator</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="Flight view"></canvas>
+
+<div id="hud" hidden>
+  <div class="data">
+    <div><b id="h-ias">0</b><span>kt airspeed</span></div><div><b id="h-alt">0</b><span>ft altitude</span></div><div><b id="h-vs">0</b><span>ft/min</span></div><div><b id="h-hdg">000</b><span>heading</span></div><div><b id="h-thr">0</b><span>% throttle</span></div><div><b id="h-flap">Up</b><span>flaps</span></div><div><b id="h-trim">0</b><span>trim</span></div>
+  </div>
+  <div class="ap" role="group" aria-label="Autopilot">
+    <button data-ap="AP">Autopilot</button><button data-ap="HDG">HDG</button><button data-ap="NAV">NAV</button><button data-ap="APR">APR</button><button data-ap="ALT">ALT</button>
+    <label>Heading<input id="ap-hdg" type="number" min="1" max="360" step="5"></label><label>Altitude<input id="ap-alt" type="number" min="0" max="13000" step="100"></label>
+    <label>Destination<select id="ap-nav"></select></label>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<div id="paused" hidden>Paused. Press Space to continue.</div>
+
+<section id="debrief" hidden><h2 id="d-title"></h2><p id="d-text"></p><dl id="d-list"></dl><div class="row"><button id="d-go">Keep flying</button><button id="d-again" class="main">Fly again</button><button id="d-menu">Menu</button></div></section>
+
+<section id="map" hidden><canvas id="mapc" width="1024" height="1024"></canvas><div class="side"><h2>Map</h2><p>Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><ul id="m-list"></ul><button id="m-close" class="main">Close map</button></div></section>
+
+<main id="menu" hidden>
+  <header><h1>Halden Flight Simulator</h1><p>Cessna 172S Skyhawk</p></header>
+  <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Flight</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav>
+  <div class="pane" id="t-fly">
+    <label class="f">Airport<select id="s-apt"></select></label>
+    <fieldset><legend>Start</legend><div class="seg" id="s-start"><button data-v="runway">Runway</button><button data-v="ramp">Cold and dark</button><button data-v="final">Final approach</button><button data-v="air">In the air</button></div></fieldset>
+    <label class="f">Time of day <output id="o-hour"></output><input id="s-hour" type="range" min="0" max="23.75" step=".25"></label>
+    <label class="f">Weather<select id="s-wx"><option value="clear">Clear</option><option value="few">Few clouds</option><option value="sct">Scattered clouds</option><option value="bkn">Broken clouds</option><option value="ovc">Overcast</option><option value="ifr">Low cloud and mist</option></select></label>
+    <div class="two"><label class="f">Wind from <output id="o-wd"></output><input id="s-wd" type="range" min="0" max="350" step="10"></label><label class="f">Wind speed <output id="o-wk"></output><input id="s-wk" type="range" min="0" max="35"></label></div>
+    <label class="f">Turbulence <output id="o-tb"></output><input id="s-tb" type="range" min="0" max="1" step=".1"></label>
+  </div>
+  <div class="pane" id="t-ctl" hidden>
+    <div id="c-dev"></div>
+    <div id="c-wiz" hidden><p id="w-step"></p><h3 id="w-text"></h3><div class="bar"><i id="w-bar"></i></div><div class="row"><button id="w-skip">I don't have this</button><button id="w-cancel">Cancel</button></div></div>
+    <div id="c-main">
+      <div class="row"><button id="c-cal" class="main">Calibrate controls</button><button id="c-reset">Clear bindings</button></div>
+      <div id="c-axes"></div>
+      <label class="f">Yoke sensitivity <output id="o-sens"></output><input id="c-sens" type="range" min=".4" max="1.4" step=".05"></label>
+      <label class="f">Softness near centre <output id="o-expo"></output><input id="c-expo" type="range" min="0" max=".7" step=".05"></label>
+      <label class="f">Dead zone <output id="o-dead"></output><input id="c-dead" type="range" min="0" max=".12" step=".01"></label>
+      <label class="f">Rudder help<select id="c-rud"><option value="auto">On if no pedals are found</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+      <h3>Buttons</h3><p class="note">Choose Set, then press the button on your yoke.</p><div id="c-btn"></div>
+      <h3>Keyboard</h3><dl class="keys" id="c-keys"></dl>
+    </div>
+  </div>
+  <div class="pane" id="t-set" hidden>
+    <label class="f">Graphics quality<select id="g-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+    <label class="f">Sound volume <output id="o-vol"></output><input id="g-vol" type="range" min="0" max="1" step=".05"></label>
+    <label class="f">Field of view <output id="o-fov"></output><input id="g-fov" type="range" min="45" max="85"></label>
+    <label class="c"><input type="checkbox" id="g-crash">Crashes end the flight</label>
+    <label class="c"><input type="checkbox" id="g-yoke">Show the yoke in the cockpit</label>
+    <label class="c"><input type="checkbox" id="g-shake">Turbulence and stall camera shake</label>
+  </div>
+  <footer><button id="go" class="main big">Fly</button><button id="resume" hidden>Back to flight</button><span id="s-note"></span></footer>
+</main>
+<div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p></div>
+<script src="js/math.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script>
+</body>
+</html>
