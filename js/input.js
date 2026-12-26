@@ -2,8 +2,9 @@
 (function () {
   const { clamp, lerp } = FS, KEY = 'flightsim.controls.v1';
   const AXES = { roll: ['Roll (yoke turn)', 'c'], pitch: ['Pitch (yoke push/pull)', 'c'], rudder: ['Rudder', 'c'], throttle: ['Throttle', 'l'], prop: ['Propeller lever', 'l'], mixture: ['Mixture', 'l'], brakeL: ['Left toe brake', 'l'], brakeR: ['Right toe brake', 'l'] };
-  const ACTIONS = { flapsDown: 'Flaps down one notch', flapsUp: 'Flaps up one notch', trimUp: 'Trim nose up (hold)', trimDown: 'Trim nose down (hold)', brakes: 'Wheel brakes (hold)', parkBrake: 'Parking brake', gear: 'Landing gear up/down', speedbrake: 'Speed brakes', starter: 'Starter (hold)', apToggle: 'Autopilot on/off', apHdg: 'Autopilot heading mode', apNav: 'Autopilot nav mode', apApr: 'Autopilot approach mode', apAlt: 'Autopilot altitude hold', talk: 'Push to talk (hold)', view: 'Next camera view', lookLeft: 'Look left (hold)', lookRight: 'Look right (hold)', landing: 'Landing light', pause: 'Pause', reset: 'Restart flight' };
-  const AK = 'flightsim.auto.v1'; const isYoke = id => /yoke|0bac/i.test(id), isQuad = id => /quadrant|0c2d/i.test(id), isPed = id => /rudder|pedal|0763|0764/i.test(id);
+  const ACTIONS = { flapsDown: 'Flaps down one notch', flapsUp: 'Flaps up one notch', trimUp: 'Trim nose up (hold)', trimDown: 'Trim nose down (hold)', brakes: 'Wheel brakes (hold)', parkBrake: 'Parking brake', gear: 'Landing gear up/down', speedbrake: 'Speed brakes', reverse: 'Reverse thrust (hold)', starter: 'Starter (hold)', apToggle: 'Autopilot on/off', apHdg: 'Autopilot heading mode', apNav: 'Autopilot nav mode', apApr: 'Autopilot approach mode', apAlt: 'Autopilot altitude hold', talk: 'Push to talk (hold)', view: 'Next camera view', lookLeft: 'Look left (hold)', lookRight: 'Look right (hold)', landing: 'Landing light', pause: 'Pause', reset: 'Restart flight' };
+  const AK = 'flightsim.auto.v1', FF = /firefox/i.test(navigator.userAgent); // Firefox lists axes without gaps and reports the hat as four extra buttons
+  const isYoke = id => /yoke|0bac/i.test(id), isQuad = id => /quadrant|0c2d/i.test(id), isPed = id => /rudder|pedal|0763|0764/i.test(id);
   const I = {
     AXES, ACTIONS, keys: {}, pressed: [], v: { roll: 0, pitch: 0, rudder: 0, throttle: null, prop: null, mixture: null, brakeL: 0, brakeR: 0 }, src: {}, hat: null, opt: { sens: 1, expo: .25, dead: .02, autoRudder: null, invertHat: false }, binds: {}, btn: {}, calibrated: false, live: {}, prevBtn: {}, mouse: { on: false, x: 0, y: 0 },
     kb: { roll: 0, pitch: 0, rudder: 0 },
@@ -34,7 +35,7 @@
     defaults() {
       const d = {}, set = (k, p, axis, lo, hi) => { if (!d[k] && p.axes.length > axis) d[k] = { id: p.id, axis, lo, hi, mid: AXES[k][1] === 'c' ? 0 : null, auto: true }; }, ps = I.pads();
       for (const p of ps) if (isYoke(p.id)) { set('roll', p, 0, -1, 1); set('pitch', p, 1, -1, 1); set('throttle', p, 2, 1, -1); set('prop', p, 3, 1, -1); set('mixture', p, 4, 1, -1); }
-      for (const p of ps) if (isPed(p.id)) { set('rudder', p, 5, -1, 1); set('brakeL', p, 0, -1, 1); set('brakeR', p, 1, -1, 1); }
+      for (const p of ps) if (isPed(p.id)) { set('rudder', p, p.axes.length > 5 ? 5 : 2, -1, 1); set('brakeL', p, 0, -1, 1); set('brakeR', p, 1, -1, 1); }
       for (const p of ps) if (isQuad(p.id)) { set('throttle', p, 0, 1, -1); set('mixture', p, 2, 1, -1); }
       for (const p of ps) if (!isYoke(p.id) && !isPed(p.id) && !isQuad(p.id)) { set('roll', p, 0, -1, 1); set('pitch', p, 1, -1, 1); if (p.mapping === 'standard') set('rudder', p, 2, -1, 1); }
       for (const k in d) d[k] = I.learned(d[k], AXES[k][1]); return d;
@@ -53,7 +54,7 @@
       // Levers take over only once they physically move, so an unreported axis (0) never sets half throttle
       for (const k of ['throttle', 'prop', 'mixture', 'brakeL', 'brakeR']) { const b = act[k]; let v = b ? I.value(k, b) : null; if (v !== null) { const r = I.raw(b), key = k + b.id + b.axis; if (!(key in seen)) seen[key] = { r0: r, on: false }; if (!seen[key].on && Math.abs(r - seen[key].r0) > .015) seen[key].on = true; if (!seen[key].on) v = null; else { I.src[k] = 'hw'; if (v < .02) v = 0; if (v > .98) v = 1; } } I.v[k] = v; }
       // hat switch: axis 9 in Chrome (−1..1 in 45° steps, >1 when centred); d-pad buttons on standard pads
-      I.hat = null; for (const p of I.pads()) { if (p.mapping === 'standard') { const b = i => p.buttons[i] && p.buttons[i].pressed ? 1 : 0, x = b(15) - b(14), y = b(12) - b(13); if (x || y) I.hat = Math.atan2(x, y); } else if (p.axes.length > 9) { const s = (p.axes[9] + 1) * 3.5, q = Math.round(s); if (q >= 0 && q <= 7 && Math.abs(s - q) < .08) I.hat = q * Math.PI / 4; } }
+      I.hat = null; for (const p of I.pads()) { if (p.mapping === 'standard') { const b = i => p.buttons[i] && p.buttons[i].pressed ? 1 : 0, x = b(15) - b(14), y = b(12) - b(13); if (x || y) I.hat = Math.atan2(x, y); } else if (FF && isYoke(p.id) && p.buttons.length > 8) { const n = p.buttons.length - 4, b = i => p.buttons[n + i].pressed ? 1 : 0, x = b(3) - b(2), y = b(0) - b(1); if (x || y) I.hat = Math.atan2(x, y); } else if (p.axes.length > 9) { const s = (p.axes[9] + 1) * 3.5, q = Math.round(s); if (q >= 0 && q <= 7 && Math.abs(s - q) < .08) I.hat = q * Math.PI / 4; } }
       // buttons
       I.held = {}; I.lastBtn = null; for (const p of I.pads()) p.buttons.forEach((b, i) => { const k = p.id + '#' + i, was = I.prevBtn[k]; I.prevBtn[k] = b.pressed; if (b.pressed && was === false) I.lastBtn = { id: p.id, btn: i }; for (const a in I.btn) { const m = I.btn[a]; if (m && m.id === p.id && m.btn === i && b.pressed) { I.held[a] = true; if (was === false && !I.capture) I.pressed.push(a); } } });
       if (I.capture && I.lastBtn) { const c = I.capture; I.capture = null; for (const a in I.btn) if (I.btn[a] && I.btn[a].id === I.lastBtn.id && I.btn[a].btn === I.lastBtn.btn) delete I.btn[a]; I.btn[c.action] = I.lastBtn; I.save(); c.done(); }

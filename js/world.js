@@ -48,6 +48,10 @@ function worldModule(FS) {
       }
       return W.height(n, e) <= .02 ? 'water' : 'grass';
     },
+    // Rising and sinking air: wind over slopes, plus sun-driven thermals under fair-weather skies. Returns [up m/s, roughness]
+    air(n, e, h, agl, wind, sun, cover, t) {
+      const d = 160, gn = (W.height(n + d, e) - W.height(n - d, e)) / (2 * d), ge = (W.height(n, e + d) - W.height(n, e - d)) / (2 * d), w = wind.kt * .5144, a = wind.dir * DEG, o = clamp((-Math.cos(a) * gn - Math.sin(a) * ge) * w * .95, -7, 7) * Math.exp(-agl / 480) * smooth(4, 60, agl); let up = o, rough = o < -.6 ? Math.min(2, -o * .55) : 0; const s = Math.max(0, sun - .15) * (1 - clamp((cover - .5) * 2.4, 0, 1)) * 3.4; if (s > .05 && agl > 20) { const top = 1450, G = 1900, i0 = Math.floor(e / G), j0 = Math.floor(n / G), T = Math.floor(t / 900); let th = 0; for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const q = Math.sin(i * 127.1 + j * 311.7 + T * 74.7) * 43758.5453, r0 = q - Math.floor(q), q2 = Math.sin(i * 269.5 + j * 183.3 + T * 19.1) * 43758.5453, r1 = q2 - Math.floor(q2); if (r0 > .62) continue; const ce = (i + .2 + r0 * .95) * G, cn = (j + .2 + r1 * .6) * G; if (W.height(cn, ce) <= 0) continue; const R = 170 + r1 * 150 + agl * .06, x = Math.hypot(e - ce - wind.kt * .5144 * Math.sin(a) * -agl * .12, n - cn + wind.kt * .5144 * Math.cos(a) * agl * .12) / R; th += (1.35 * Math.exp(-x * x) - .38 * Math.exp(-(x - 1.7) * (x - 1.7) * 2.2)) * (.6 + r1 * .8); } const z = clamp(agl / top, 0, 1.2); up += s * th * Math.pow(z, .33) * Math.max(0, 1 - z * .85) * 1.35; rough += s * .22 * (1 - Math.min(1, z)); } return [up, rough];
+    },
     // Taxiway layout (mirrored in the terrain shader): parallel taxiway, stubs, apron
     taxi(a, x, y) { const hl = a.len / 2, ty = a.ty, tw = a.tw / 2; return Math.abs(y - ty) < tw && Math.abs(x) < hl || y > 0 && y < ty && (Math.abs(Math.abs(x) - hl + tw + 4) < tw || Math.abs(x) < tw) || Math.abs(x - a.ax) < a.al / 2 && y >= ty && y < ty + a.aw; },
     ends() { return AIRPORTS.flatMap(a => [0, 1].map(k => { const p = W.rwPoint(a, (k ? 1 : -1) * a.len / 2, 0), hdg = (a.hdg + k * 180) % 360; return { apt: a, k, id: rwName(hdg), n: p[0], e: p[1], elev: a.elev, hdg, len: a.len, name: a.id + ' ' + rwName(hdg) }; })); }
@@ -63,6 +67,14 @@ function worldModule(FS) {
   defA('KNVL', 'Norvale Municipal', -28700, 4200, 170, 1600, 30, false, [2700, 2000, 1600]);
   defA('KASH', 'Ashford Ridge', -9400, 13600, 20, 1000, 20, false, [-1500, -2300, 700]);
   defA('KGUL', 'Gull Island', 11300, -37700, 75, 850, 18, false, null);
+  defA('KSTH', 'Southmark International', -12600, -32000, 45, 3600, 60, true, [2400, 5200, 2300]);
+  defA('KBRA', 'Brannoch Regional', -27000, -23200, 120, 2400, 45, true, [-2200, 3600, 1300]);
+  defA('KNCF', 'Northcliff Regional', -25900, 12900, 150, 2200, 45, true, [2900, 3000, 1100]);
+  defA('KHGM', 'Highmoor', -17500, 3300, 135, 1300, 30, false, null);
+  defA('KOAK', 'Oakhollow', 4200, -19600, 0, 1400, 30, false, [-2400, 900, 800]);
+  defA('KCED', 'Cedar Flats', 18200, -28400, 60, 1200, 23, false, [1900, -1700, 600]);
+  defA('KSUM', 'Summit Ridge', 39200, -7400, 165, 1100, 23, false, null);
+  defA('KBAY', 'Harrow Bay', 2100, -36300, 165, 1200, 23, false, [2200, 900, 700]);
 
   function finishAirports() { for (const a of AIRPORTS) { let s = 0, c = 0; for (let t = -1; t <= 1; t += .1) { const p = W.rwPoint(a, t * a.len / 2, 40); s += Math.max(4, rawHeight(p[1], p[0])); c++; } a.elev = a.fixElev ?? Math.round(s / c * 10) / 10; } }
   function flatten(h, e, n, near = AIRPORTS) {

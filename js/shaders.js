@@ -65,7 +65,7 @@ vec4 airport(int k, vec2 en, float aa, vec4 n1, vec4 n2){ vec4 A = u_apA[k], B =
   float per = 60.; float cx = mod(ax - (hl - 110.), per); m = max(m, band(y, .45 * max(s, .6), aa) * box(cx, 12., 48., aa) * step(105., T));
   if (B.y > 19.) m = max(m, band(abs(y) - hw + .7, .45, aa) * step(0., T));
   m = max(m, box(T, 6., 6. + 40. * max(s, .55), aa) * band(mod(abs(y) - .9 * s, 3.6 * s) - 1.8 * s, .9 * s, aa) * step(.9 * s, abs(y)) * step(abs(y), hw - 2.2 * s));
-  float nh = 18. * max(s, .55), n0 = 14. + 40. * max(s, .55); float sd = x > 0. ? -1. : 1.; vec2 nu = vec2(sd * y / (nh * .84) + .5, (T - n0) / nh); if (nu.x > 0. && nu.x < 1. && nu.y > 0. && nu.y < 1.) { float idx = x > 0. ? C.w : u_apD[k].x; m = max(m, texture(u_num, vec2(nu.x, (idx + 1. - clamp(nu.y, .03, .97)) / 16.)).r); }
+  float nh = 18. * max(s, .55), n0 = 14. + 40. * max(s, .55); float sd = x > 0. ? -1. : 1.; vec2 nu = vec2(sd * y / (nh * .84) + .5, (T - n0) / nh); if (nu.x > 0. && nu.x < 1. && nu.y > 0. && nu.y < 1.) { float idx = x > 0. ? C.w : u_apD[k].x; m = max(m, texture(u_num, vec2(nu.x, (idx + 1. - clamp(nu.y, .03, .97)) / 32.)).r); }
   if (B.x > 1300.) m = max(m, box(T, 300., 300. + 45. * max(s, .7), aa) * band(abs(y) - 11. * s, 4. * s, aa));
   if (big > .5) { for (int i = 0; i < 3; i++) { float z = i == 0 ? 150. : i == 1 ? 450. : 600.; float nb = i == 2 ? 1. : 2.; m = max(m, box(T, z, z + 22.5, aa) * band(mod(abs(y) - 7.5, 3.3) - 1.65, .9, aa) * step(7.5, abs(y)) * step(abs(y), 7.5 + 3.3 * nb)); } }
   col = mix(col, white, m * rw);
@@ -112,17 +112,24 @@ void main(){ v_tr = step(1.5, length(n)); vec3 r0 = i_p.xyz - u_cam; float d = l
   // Aircraft / cockpit / props. mat: 0 paint, 1 fuselage (procedural windows+livery), 2 rubber/plastic, 3 metal, 4 textured panel, 5 interior
   const AC_V = HEAD + `layout(location=0) in vec3 a; layout(location=1) in vec3 n; layout(location=2) in vec4 c; layout(location=3) in vec2 t; uniform mat4 u_vp, u_m; uniform vec3 u_cam; uniform vec4 u_shad; uniform vec3 u_sun; out vec3 v_w, v_n, v_l; out vec4 v_c; out vec2 v_t;
 void main(){ vec4 w = u_m * vec4(a, 1.); v_l = a; v_t = t; v_c = c; v_n = mat3(u_m) * n; if (u_shad.x > .5) { float k = (w.y - u_shad.y) / max(u_sun.y, .15); w.xyz -= u_sun * k; w.y = u_shad.y + .04; } v_w = w.xyz; gl_Position = u_vp * vec4(w.xyz - u_cam, 1.); }`;
-  const AC_F = HEAD + COMMON + `in vec3 v_w, v_n, v_l; in vec4 v_c; in vec2 v_t; out vec4 o; uniform vec4 u_shad; uniform float u_expo, u_tm, u_csh, u_panel; uniform int u_sl; uniform sampler2D u_tex; uniform vec3 u_liv;
-void main(){ if (u_shad.x > .5) { o = vec4(0., 0., 0., u_shad.z); return; } vec3 rel = v_w - u_cam, V = -normalize(rel), N = normalize(v_n); if (dot(N, V) < 0.) N = -N; int m = int(v_c.a * 10. + .5); vec3 c = v_c.rgb, emi = vec3(0.); float gl = .04, sh = 40., occ = 1.;
+  const AC_F = HEAD + COMMON + `in vec3 v_w, v_n, v_l; in vec4 v_c; in vec2 v_t; out vec4 o; uniform vec4 u_shad; uniform float u_expo, u_tm, u_csh, u_panel; uniform int u_sl; uniform sampler2D u_tex; uniform vec3 u_liv, u_pal[5]; uniform float u_wp;
+void main(){ if (u_shad.x > .5) { o = vec4(0., 0., 0., u_shad.z); return; } vec3 rel = v_w - u_cam, V = -normalize(rel), N = normalize(v_n); if (dot(N, V) < 0.) N = -N; int m = int(v_c.a * 10. + .5); bool win = m == 6; vec3 c = v_c.rgb, emi = vec3(0.); float gl = .04, sh = 40., occ = 1.;
   if (m == 1) { vec3 l = v_l; float aa = .004; bool side = abs(l.x) > .30; bool gls = false; float top = .84; if (side && l.y > .34 && l.y < .80) { float slant = -.62 + (l.y - .34) * .95; if (l.z > slant && l.z < .36 && !(l.z < slant + .035)) gls = true; if (l.z > .43 && l.z < 1.10 - (l.y - .34) * .15) gls = true; } if (l.z < -.13 && l.y > .40 + max(0., -.80 - l.z) * 9. && l.z > -.92 && l.y < .885 && (abs(l.x) < .49 || l.y > .42) && !side) gls = true; if (l.z > 1.22 && l.z < 1.75 && l.y > .50 && abs(l.x) < .36 && l.y > .9 - (l.z - .95) * .62) gls = true;
     float s = l.y - (.02 + .055 * l.z); if (s > -.05 && s < .05) c = u_liv; else if (s > -.085 && s < -.065) c = vec3(.015, .035, .12); if (l.y < -.40) c = vec3(.33, .33, .34); if (side && (abs(l.z - .39) < .006 || abs(l.z + .60) < .006) && l.y < .82 && l.y > -.42) c *= .55; if (l.z < -1.98 && abs(abs(l.x) - .22) < .11 && abs(l.y - .02) < .075) c = vec3(.01);
-    if (gls) { c = vec3(.008, .010, .012); gl = .10; sh = 300.; } }
+    win = gls; if (gls) { c = vec3(.008, .010, .012); gl = .10; sh = 300.; } }
   if (m == 0 && c.r > c.g * 3. + .02 && c.r < .4 && c.b > .01) c = u_liv;
+#ifdef WIN
+  if (!win) discard; if (u_wp < .5) { o = vec4(haze(vec3(.045, .046, .050) * (u_sunC * .10 + u_amb), rel), 1.); gl_FragDepth = u_wp < -.5 ? 1. : gl_FragCoord.z; return; }
+#endif
+  if (m == 7) { c = u_pal[int(v_c.r * 10. + .5)]; gl = .02; sh = 14.; }
   if (m == 6) { gl = .10; sh = 300.; }
   if (m == 2) { gl = .02; sh = 12.; } if (m == 3) { gl = .35; sh = 60.; } 
   if (m == 4) { vec4 t = texture(u_tex, v_t); c = t.rgb * t.rgb * 1.9; gl = 0.; emi = c * (u_panel * .30); occ = 1.; }
   if (m == 5) { gl = .0; c *= .85 + .3 * texture(u_noise, (v_l.xy + v_l.zz) * 3.).b; occ = .55; }
-  float fr = gl + (1. - gl) * pow(1. - max(dot(N, V), 0.), 5.) * (gl > .03 ? .6 : 0.); vec3 H = normalize(V + u_sun); float nl = max(dot(N, u_sun), 0.); float ss = 1., isl = 1.; if (u_sc.x > .5) { vec3 Ns = normalize(v_n); if (dot(Ns, u_sun) < 0.) Ns = -Ns; ss = u_sl == 2 ? smap(2, rel + Ns * .012) : sunShadow(v_w, Ns); } else if (m == 5 || m == 4) isl = .28; vec3 L = u_sunC * u_csh * ss; vec3 r = c * (L * nl * isl / PI + u_amb * occ * (.62 + .38 * N.y)) + emi; if (gl > .0) r += skyRad(reflect(-V, N)) * fr * .8 + L * nl * pow(max(dot(N, H), 0.), sh) * gl * (sh + 8.) / 25. * .5; if (m == 5) r += c * vec3(1., .72, .45) * u_panel * .05;
+  float fr = gl + (1. - gl) * pow(1. - max(dot(N, V), 0.), 5.) * (gl > .03 ? .6 : 0.); vec3 H = normalize(V + u_sun); float nl = max(dot(N, u_sun), 0.); float ss = 1., isl = 1.; if (u_sc.x > .5) { vec3 Ns = normalize(v_n); if (dot(Ns, u_sun) < 0.) Ns = -Ns; ss = u_sl == 3 ? .5 : u_sl == 2 ? smap(2, rel + Ns * .012) : sunShadow(v_w, Ns); } else if (m == 5 || m == 4) isl = .28; vec3 L = u_sunC * u_csh * ss; vec3 r = c * (L * nl * isl / PI + u_amb * occ * (.62 + .38 * N.y)) + emi; if (gl > .0) r += skyRad(reflect(-V, N)) * fr * .8 + L * nl * pow(max(dot(N, H), 0.), sh) * gl * (sh + 8.) / 25. * .5; if (m == 5) r += c * vec3(1., .72, .45) * u_panel * .05;
+#ifdef WIN
+  o = vec4(haze(r, rel), .24); gl_FragDepth = gl_FragCoord.z; return;
+#endif
   o = u_tm > .5 ? vec4(tone(r * u_expo), 1.) : vec4(haze(r, rel), 1.); }`;
   const PROP_F = HEAD + COMMON + `in vec3 v_w, v_n, v_l; in vec4 v_c; in vec2 v_t; out vec4 o; uniform vec4 u_shad; uniform float u_expo, u_tm, u_spin, u_ang, u_rad, u_bl; void main(){ float r = length(v_l.xy) / u_rad; if (r > 1.) discard; float a = atan(v_l.y, v_l.x) - u_ang; float b = pow(abs(cos(a * u_bl * .5)), 14.) * .24 + .085; float tip = smoothstep(.90, .92, r) * smoothstep(1., .98, r); vec3 c = mix(vec3(.05), vec3(.42, .34, .10), tip) * (u_sunC * .22 + u_amb); if (u_tm > .5) c = tone(c * u_expo); o = vec4(c, b * u_spin * smoothstep(.08, .2, r) * (u_tm > .5 ? .26 : .40)); }`;
 
@@ -144,5 +151,5 @@ void main(){ o = vec4(0., 0., 0., 1.); if (u_cloud.z < .01) return; vec4 q = u_i
 void main(){ vec3 c = textureLod(u_scene, v_uv, 0.).rgb; vec4 k = vec4(0.); float w = 0.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float g = (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); k += textureLod(u_cl, v_uv + vec2(x, y) * u_cpx, 0.) * g; w += g; } k /= w; c = c * k.a + k.rgb;
   vec3 b = (textureLod(u_scene, v_uv, 4.).rgb + textureLod(u_scene, v_uv, 5.).rgb + textureLod(u_scene, v_uv, 6.).rgb) / 3.; c += max(b * k.a - .5, 0.) * .05; vec2 q = v_uv - .5; c *= 1. - dot(q, q) * .28; c = tone(c * u_expo); if (u_grey > 0.) { float l = dot(c, vec3(.3, .6, .1)); c = mix(c, vec3(l), min(1., u_grey * 1.3)); float vg = 1. - smoothstep(1. - u_grey, 1.35 - u_grey * .9, length(q) * 1.45 + u_grey * .25); c *= vg; } c += (hash(gl_FragCoord.xy + fract(u_time) * 61.) - .5) / 255.; o = vec4(c, 1.); }`;
   const DEPTH_F = HEAD + `void main(){}`;
-  FS.GLSL = { DEPTH_F, FSQ, SKYLUT, SKY, TERR_V, TERR_F, BLD_V, BLD_F, TREE_V, TREE_F, AC_V, AC_F, PROP_F, LIGHT_V, LIGHT_F, CLOUD_F, POST_F };
+  FS.GLSL = { DEPTH_F, WIN_F: AC_F.replace('#version 300 es\n', '#version 300 es\n#define WIN\n'), FSQ, SKYLUT, SKY, TERR_V, TERR_F, BLD_V, BLD_F, TREE_V, TREE_F, AC_V, AC_F, PROP_F, LIGHT_V, LIGHT_F, CLOUD_F, POST_F };
 })();

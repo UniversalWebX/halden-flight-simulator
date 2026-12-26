@@ -1,6 +1,6 @@
 # Halden Flight Simulator
 
-A flight simulator that runs in Chrome or Edge. Nothing to install: open `index.html`.
+A flight simulator that runs in Chrome, Edge or Firefox. Nothing to install: open `index.html`.
 
 Aircraft: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boeing 737-800 and 747-400, Airbus A320neo and A380.
 
@@ -8,7 +8,8 @@ Aircraft: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boei
 
 1. Plug in the yoke (and throttle quadrant or rudder pedals) and open `index.html`.
 2. Press a button on the yoke, then move every control once. Browsers hide controllers until you press something.
-3. Open **Controls**, choose **Calibrate controls**, and follow the prompts.
+3. That is all: the controls learn their own range as you use them. **Controls**, then **Auto-calibrate**, does it in one go.
+   **Step by step** lets you choose which lever does what.
 4. Under **Buttons**, choose **Set** and press the yoke button you want for flaps, trim, brakes and so on.
 
 The hat switch looks around. Without pedals, the yoke also steers on the ground and the simulator adds rudder for you.
@@ -34,6 +35,11 @@ Audio passes through the server and is never recorded, and pilots never see each
 The relay in `server/` needs only Node: `node server/server.js` runs it on port 8173, which the game uses when opened from
 `localhost`. It keeps no accounts and stores nothing.
 
+## Radio, ground crew and walking
+
+Press `Tab` for the radio and services: ask for taxi, takeoff, landing or weather, type a request in your own words, or call
+for pushback, fuel and boarding. Press `F2` when stopped to get out and walk around. The same menu can fail an engine for practice.
+
 ## Files
 
 - `js/planes.js`: the numbers that make each aircraft fly differently
@@ -44,6 +50,9 @@ The relay in `server/` needs only Node: `node server/server.js` runs it on port 
 - `js/input.js`: yoke, pedals, keyboard, calibration
 - `js/panel.js`, `js/audio.js`, `js/main.js`: instruments, sound, main loop
 
+- `js/atc.js`, `js/radio.js`: air traffic control and its screen
+- `js/people.js`: pilots, ground crew and ramp vehicles
+- `js/deck.js`: Boeing and Airbus flight decks
 - `js/net.js`, `js/voice.js`, `server/`: multiplayer, voice chat and relay
 
-`node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks every aircraft against published figures. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
+`node test/atc.test.js` checks the controllers. `node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks every aircraft against published figures. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.

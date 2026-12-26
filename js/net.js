@@ -28,7 +28,7 @@
       else if (m.t === 'w') { const now = Date.now(); for (const s of m.p) { const p = N.players.get(s[0]); if (!p) continue; N.off_ = Math.min(N.off_ + .6, now - s[1]); p.buf.push(s); if (p.buf.length > 20) p.buf.shift(); } }
     },
     // --- shared cockpit
-    CLEN: 52, pairs: new Map(), mirror: () => !!N.crew && N.crew.f !== N.id, mateId: () => N.crew ? (N.crew.h === N.id ? N.crew.g : N.crew.h) : 0, mate: () => N.players.get(N.mateId()),
+    CLEN: 54, pairs: new Map(), mirror: () => !!N.crew && N.crew.f !== N.id, mateId: () => N.crew ? (N.crew.h === N.id ? N.crew.g : N.crew.h) : 0, mate: () => N.players.get(N.mateId()),
     pair(m) { N.pairs.set(m.h, m); if (m.h === N.id || m.g === N.id) { const was = N.crew; N.crew = m; if (!was || was.f !== m.f) { N.cbuf = []; N.on('crew', { start: !was, was }); } } N.on('state'); },
     dropCrew() { if (N.crew) { const c = N.crew; N.crew = null; N.on('crew', { ended: c }); } N.pairs.clear(); },
     tx(o) { if (N.ws && N.ws.readyState === 1) N.ws.send(JSON.stringify(o)); },

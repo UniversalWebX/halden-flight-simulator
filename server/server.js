@@ -7,8 +7,8 @@ const cleanName = s => (typeof s === 'string' ? s : '').normalize('NFKC').replac
 const cleanRoom = s => (typeof s === 'string' ? s : '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
 const cleanEnv = e => { e = e && typeof e === 'object' ? e : {}; return { wx: WX.includes(e.wx) ? e.wx : 'few', hour: num(e.hour, 0, 24, 10), wd: num(e.wd, 0, 360, 110), wk: num(e.wk, 0, 35, 6), tb: num(e.tb, 0, 1, .2) }; };
 // state: east, north, height, quaternion x4, velocity n/e/d, aileron, elevator, rudder, flap degrees, rpm, flags
-const LIM = [[-9e4, 9e4], [-9e4, 9e4], [-500, 2e4], [-1, 1], [-1, 1], [-1, 1], [-1, 1], [-400, 400], [-400, 400], [-400, 400], [-1, 1], [-1, 1], [-1, 1], [0, 60], [0, 4000], [0, 255]], DP = [2, 2, 2, 4, 4, 4, 4, 1, 1, 1, 2, 2, 2, 0, 0, 0].map(p => 10 ** p);
-const cleanState = d => { if (!Array.isArray(d) || d.length !== LIM.length) return null; const o = new Array(d.length); for (let i = 0; i < d.length; i++) { if (typeof d[i] !== 'number' || !Number.isFinite(d[i])) return null; o[i] = Math.round(Math.min(LIM[i][1], Math.max(LIM[i][0], d[i])) * DP[i]) / DP[i]; } return o; };
+const LIM = [[-9e4, 9e4], [-9e4, 9e4], [-500, 2e4], [-1, 1], [-1, 1], [-1, 1], [-1, 1], [-400, 400], [-400, 400], [-400, 400], [-1, 1], [-1, 1], [-1, 1], [0, 60], [0, 4000], [0, 255], [-4000, 4000], [-4000, 4000], [0, 360], [0, 9999]], DP = [2, 2, 2, 4, 4, 4, 4, 1, 1, 1, 2, 2, 2, 0, 0, 0, 2, 2, 0, 0].map(p => 10 ** p);
+const cleanState = d => { if (!Array.isArray(d) || d.length !== LIM.length && d.length !== 16) return null; if (d.length === 16) d = [...d, 0, 0, 0, 0]; const o = new Array(d.length); for (let i = 0; i < d.length; i++) { if (typeof d[i] !== 'number' || !Number.isFinite(d[i])) return null; o[i] = Math.round(Math.min(LIM[i][1], Math.max(LIM[i][0], d[i])) * DP[i]) / DP[i]; } return o; };
 
 function findRoom(code) { // private rooms by code; public pilots fill numbered rooms
   if (code) { const r = rooms.get('P:' + code); return r || make('P:' + code, code); }

@@ -22,7 +22,7 @@
     reset(o) {
       const P = this.P;
       this.pos = [o.n, o.e, o.h];
-      const pitch = o.pitch ?? 0; this.beta = P.eng.beta * 1.1; this.gearPos = this.ctl.gear; this.sb = 0; this.n1 = o.running === false ? 0 : o.V ? .3 + .7 * Math.pow(this.ctl.thr, .8) : .3;
+      const pitch = o.pitch ?? 0; this.beta = P.eng.beta * 1.1; this.gearPos = this.ctl.gear; this.sb = 0; this.rev = 0; this.dead = Array(P.eng.n || 1).fill(false); this.ad = 0; this.al0 = null; this.air = [0, 0]; this.wake = [0, 0]; this.airT = 0; this.brakeT = 0; this.tow = null; this.ctl.rev = 0; this.n1s = null; this.n1 = o.running === false ? 0 : o.V ? .3 + .7 * Math.pow(this.ctl.thr, .8) : .3;
       this.q = quat.fromEuler(0, pitch, o.hdg * FS.DEG);
       this.vel = m3.mul(quat.toMat(this.q), [(o.V || 0), 0, 0]); this.vel[2] = -(o.vs || 0);
       this.w = [0, 0, 0];
@@ -58,37 +58,37 @@
       if (this.crashed) { this.rpm *= 1 - 2 * dt; return; }
       this.t += dt;
       const P = this.P, E = P.eng, jet = E.type === 'jet', S = P.S, B = P.B, C = P.C, PROP_D = E.D, PROP_I = E.J, GEAR = P.gear, [Ix, Iy, Iz] = P.I;
-      const c = this.ctl, env = this.env, R = quat.toMat(this.q), [pN, pE, h] = this.pos;
+      const c = this.ctl, env = this.env, Vgs0 = Math.hypot(this.vel[0], this.vel[1]), R = quat.toMat(this.q), [pN, pE, h] = this.pos;
       const gh = env.height(pN, pE), agl = h - gh, atm = FS.isa(h), rho = atm.rho;
       // --- control surfaces with realistic actuation lag
       const sl = 1 - Math.exp(-dt * 22);
       this.surf.ail += (clamp(c.ail, -1, 1) - this.surf.ail) * sl; this.surf.ele += (clamp(c.ele, -1, 1) - this.surf.ele) * sl; this.surf.rud += (clamp(c.rud, -1, 1) - this.surf.rud) * sl;
-      if (c.battery) { const ft = P.flaps[Math.min(c.flapSel, P.flaps.length - 1)]; this.flap += clamp(ft - this.flap, -P.flapRate * dt, P.flapRate * dt); this.gearPos += clamp((P.retract ? c.gear : 1) - this.gearPos, -dt / 6, dt / 6); this.sb += clamp((P.brakeCD ? c.speedbrake : 0) - this.sb, -dt, dt); }
+      if (c.battery) { const ft = P.flaps[Math.min(c.flapSel, P.flaps.length - 1)]; this.flap += clamp(ft - this.flap, -P.flapRate * dt, P.flapRate * dt); this.gearPos += clamp((P.retract ? c.gear : 1) - this.gearPos, -dt / 6, dt / 6); const auto = jet && this.onGround && c.thr < .06 && this.wowT > .25 && Vgs0 > 12; this.sb += clamp((P.brakeCD ? auto ? 1 : c.speedbrake : 0) - this.sb, -dt * 1.5, dt * 1.5); this.rev += clamp((jet && c.rev && c.thr < .06 && this.wowT > .3 ? 1 : 0) - this.rev, -dt, dt * .8); }
       // --- air-relative velocity
-      const wn = this.windAt(agl), va0 = v3.sub(this.vel, wn), Vg0 = v3.len(va0);
-      if (this.wind.turb > 0) this.turbulence(dt, Vg0, agl); else { this.gust = [0, 0, 0]; this.pg = 0; }
+      const wn = this.windAt(agl); if (env.lift && (this.airT -= dt) <= 0) { this.airT = 1 / 30; this.air = env.lift(pN, pE, h, agl) || [0, 0]; this.wake = env.wake && env.wake(pN, pE, h) || [0, 0]; } this.airS = (this.airS || 0) + (this.air[0] + this.wake[1] - (this.airS || 0)) * Math.min(1, dt * 2.5); wn[2] = -this.airS; const va0 = v3.sub(this.vel, wn), Vg0 = v3.len(va0);
+      const tb = this.wind.turb; if (tb > 0 || this.air[1] > .05) { this.wind.turb = Math.min(2.2, tb + this.air[1]); this.turbulence(dt, Vg0, agl); this.wind.turb = tb; } else { this.gust = [0, 0, 0]; this.pg = 0; }
       const va = v3.sub(va0, this.gust), vb = m3.tmul(R, va), V = v3.len(vb), Vd = Math.max(V, 8);
       const al = V > .5 ? Math.atan2(vb[2], vb[0]) : 0, be = V > .5 ? Math.asin(clamp(vb[1] / V, -1, 1)) : 0;
       const qb = .5 * rho * V * V, [p, q, r] = this.w;
       const ph = (p + this.pg) * B / (2 * Vd), qh = q * C / (2 * Vd), rh = r * B / (2 * Vd);
       // --- engine & propeller
       const n = Math.max(this.rpm / 60, .01), J = clamp(vb[0] / (n * PROP_D), -.2, 1.6);
-      let T = 0, Qp = 0;
+      let T = 0, Qp = 0, asym = 0;
       const bt = E.type === 'cs' ? this.beta : E.beta;
       if (E.type === 'cs' && this.rpm > 100) this.beta = clamp(this.beta + clamp((this.rpm - E.rpm * lerp(.65, 1, c.prop)) * .0035, -.6, .6) * dt, E.beta, E.betaMax);
       if (!jet && this.rpm > 5) { T = E.ctK * Math.sqrt(bt) * table(Jx, CTy, J / bt) * rho * n * n * PROP_D ** 4; Qp = Math.pow(bt, 1.5) * table(Jx, CPy, J / bt) * rho * n * n * PROP_D ** 5 / (2 * Math.PI); }
       const fuel = c.fuelOn && (this.fuel[0] + this.fuel[1]) > .05;
       const mapf = (.195 + .805 * Math.pow(clamp(c.thr, 0, 1), .85)) ; this.map = mapf * atm.p / 3386.39;
       const mBest = .34 + .52 * atm.rho / 1.225, mErr = c.mix - mBest, mixF = c.mix < .12 ? 0 : clamp(1 - (mErr < 0 ? 3.4 : .55) * mErr * mErr - (mErr < -.38 ? 1 : 0), 0, 1);
-      const canRun = fuel && c.mags > 0 && mixF > .12;
+      const canRun = fuel && c.mags > 0 && mixF > .12 && !this.dead[0];
       if (!jet) {
       if (!this.running && canRun && this.rpm > 160 && (c.starter || this.rpm > 420)) this.running = true;
       if (this.running && (!canRun || this.rpm < 120 && !c.starter)) this.running = false;
       }
       if (jet) {
         const go = fuel && c.mix > .12; if (!this.running && go && this.n1 > .16 && (c.starter || this.n1 > .22)) this.running = true; if (this.running && !go) this.running = false;
-        const nt = this.running ? .3 + .7 * Math.pow(clamp(c.thr, 0, 1), .8) : c.starter && c.battery ? .2 : Math.min(.12, V / 900); this.n1 += clamp((nt - this.n1) * (this.running ? 1.6 : .5), -.16, (.04 + .16 * this.n1) * (E.lag || 1)) * dt; this.rpm = this.n1 * E.rpm;
-        const M_ = V / Math.sqrt(401.9 * atm.T); T = this.running ? E.T * Math.pow(rho / 1.225, .75) * (1 - .75 * M_ + .4 * M_ * M_) * (.035 + .965 * Math.pow(clamp((this.n1 - .3) / .7, 0, 1), 1.7)) : 0; this.mach = M_;
+        const nE = E.n || 1; if (!this.n1s || this.n1s.length !== nE) this.n1s = Array(nE).fill(this.n1); const spool = (v, on) => { const nt = on ? this.rev > .3 ? .82 : .3 + .7 * Math.pow(clamp(c.thr, 0, 1), .8) : c.starter && c.battery ? .2 : Math.min(.12, V / 900); return v + clamp((nt - v) * (on ? 1.6 : .5), -.16, (.04 + .16 * v) * (E.lag || 1)) * dt; }; for (let i = 0; i < nE; i++) this.n1s[i] = spool(this.n1s[i], this.running && !this.dead[i]); const oldN1 = this.n1; const nt = this.running ? .3 + .7 * Math.pow(clamp(c.thr, 0, 1), .8) : c.starter && c.battery ? .2 : Math.min(.12, V / 900); this.n1 += clamp((nt - this.n1) * (this.running ? 1.6 : .5), -.16, (.04 + .16 * this.n1) * (E.lag || 1)) * dt; this.n1 = this.running ? Math.max(...this.n1s) : this.n1; this.rpm = this.n1 * E.rpm;
+        const M_ = V / Math.sqrt(401.9 * atm.T); const full = E.T / nE * Math.pow(rho / 1.225, .75) * (1 - .75 * M_ + .4 * M_ * M_), dir = 1 - 1.42 * smooth(.35, .9, this.rev); T = 0; asym = 0; if (this.running) for (let i = 0; i < nE; i++) { const t1 = this.dead[i] ? -.012 * qb * E.T / 1e5 : full * (.035 + .965 * Math.pow(clamp((this.n1s[i] - .3) / .7, 0, 1), 1.7)) * (this.rev > .3 ? dir * (this.n1s[i] > .5 ? 1 : .3) : 1); T += t1; if (E.y) asym += E.y[i] * t1; } this.mach = M_;
       }
       const T0 = E.T0, Qf = T0 * (.055 + .065 * this.rpm / E.rpm) * (this.rpm > 1 ? 1 : 0);
       let Qe = this.running ? T0 * (mapf * atm.pr * Math.sqrt(288.15 / atm.T) - .06) / .94 * mixF * (c.mags === 3 ? 1 : .955) * (this.rpm < 400 ? 1.6 : 1) * smooth(1.148, 1.0556, this.rpm / E.rpm) : 0;
@@ -117,7 +117,8 @@
         const d = sg * (sep - lin), dd = sg * 1.9 * Math.sin(ai) ** 2;
         CL += st.w * d * 1.0; CDs += st.w * dd; dl -= st.w * d * st.y; dn += st.w * dd * st.y; stalled += st.w * sg;
       }
-      this.stall = stalled;
+      this.stall = stalled; if (this.sb > .02) CL *= 1 - (this.onGround ? .72 : .16) * this.sb * (P.liner ? 1 : .7); // spoilers dump lift
+      if (this.al0 === null) this.al0 = al; this.ad += (clamp((al - this.al0) / dt, -3, 3) - this.ad) * Math.min(1, dt * 14); this.al0 = al;
       const CLa = clamp(CLlin, -2.2, 2.2), CD = P.CD0 + P.K * CLa * CLa * lerp(.25, 1, gphi) * (1 - .6 * stalled) + dCDf + CDs + P.CDb * be * be + (this.running ? 0 : P.CDoff);
       const de = this.surf.ele * (this.surf.ele > 0 ? P.deU : P.deD) * fE, dt_ = c.trim * P.trimG, dr = this.surf.rud * P.dr;
       const CY = P.CYb * be + P.CYp * ph + P.CYr * rh;
@@ -127,12 +128,13 @@
       const F = [Fd[0] + L * sa + T, Fd[1] + CY * Lq + P.CYdr * dr * qr * S, Fd[2] - L * ca];
       // --- moments
       const roll = P.Clb * be * (1 + .4 * CLa) + P.Clp * ph + (P.Clr + P.ClrL * CLa) * rh + P.Clda * da * (1 - .5 * stalled) + dl * P.sDl;
-      const pitchM = P.Cm0 + P.CmF * dCLf + P.Cma * al * (1 - .15 * stalled) + P.Cmq * qh * (1 + .5 * stalled) - P.CmS * stalled * Math.sin(clamp(al, -1.2, 1.2));
+      const adh = V > 15 ? clamp(this.ad, -1.5, 1.5) * C / (2 * Vd) : 0, pitchM = P.Cm0 + P.CmF * dCLf - 4.5 * adh - .028 * (1 - gphi) * clamp(CLlin, 0, 2) + P.Cma * al * (1 - .15 * stalled) + P.Cmq * qh * (1 + .5 * stalled) - P.CmS * stalled * Math.sin(clamp(al, -1.2, 1.2));
       const yaw = P.Cnb * be * (1 - .25 * stalled) + P.CnpL * CLa * ph + P.Cnr * rh * (1 + 2.2 * stalled) + P.CndaL * CLa * da + dn * .5;
       const pf = jet ? 0 : T * PROP_D * .10 * clamp(Math.sin(al) * clamp(u / 25, 0, 1), -.4, .4), sw = jet ? 0 : .0036 * (Math.max(0, qt - qb) - E.slip * qb) * S * B * .62; // P-factor, spiral slipstream
       const M = [roll * Lq * B + P.Cldr * dr * qr * S * B - (Math.max(0, Qp) - E.Q0 * Math.min(1, qb / E.q0)) * .35,
         pitchM * Lq * C + P.Cmde * (de + dt_) * qe * S * C - T * E.tArm,
-        yaw * Lq * B + P.Cndr * dr * qr * S * B - pf - sw];
+        yaw * Lq * B + P.Cndr * dr * qr * S * B - pf - sw - asym];
+      if (this.wake[0]) M[0] += this.wake[0] * qb * S * B * .02;
       if (V < 12) { const k = (12 - V) / 12; M[0] -= p * .234 * Ix * k; M[1] -= q * .192 * Iy * k; M[2] -= r * .094 * Iz * k; }
       const hx = jet ? 0 : PROP_I * this.rpm / 9.5493; M[1] -= hx * r; M[2] += hx * q; // gyroscopic
       // --- gravity
@@ -159,12 +161,12 @@
         let f = [Math.cos(this.steer * (g.steer || 0)), Math.sin(this.steer * (g.steer || 0)), 0]; f = m3.mul(R, f); f = v3.norm(v3.sub(f, v3.scale(nrm, v3.dot(f, nrm))));
         const rt = v3.cross(nrm, f).map(x => -x), vx = v3.dot(vw, f), vy = v3.dot(vw, rt);
         const su = env.surface(wN, wE), grass = su !== 'paved', brk = Math.max(c.park ? 1 : 0, g.brake === 'l' ? c.brakeL : g.brake === 'r' ? c.brakeR : 0) * (g.brake ? 1 : 0);
-        const muY = grass ? .5 : .8, muB = (grass ? .35 : .62) * brk, muR = (grass ? .055 : .016);
+        const wet = env.wet ? env.wet() : 1, muY = (grass ? .5 : .8) * wet, muB = (grass ? .35 : .62) * brk * wet * (1 - .45 * clamp((this.brakeT - 60) / 60, 0, 1)), muR = (grass ? .055 : .016);
         // bristle friction: static grip with a breakaway limit
         s.zy = s.zy + vy * dt; let fy = -(s.zy * 90000 + vy * 2600) * fk, ly = muY * load; if (Math.abs(fy) > ly) { fy = Math.sign(fy) * ly; s.zy = clamp(-(fy / fk + vy * 2600) / 90000, -.06, .06); } if (Math.abs(vy) > 1.5 || Math.abs(vx) > 3) s.zy *= 1 - 12 * dt;
         let fx = 0; if (brk > .02 || Math.abs(vx) < .15 && this.rpm < 900) { s.zx += vx * dt; const lx = (muB + muR) * load; fx = -(s.zx * 90000 + vx * 3200) * fk; if (Math.abs(fx) > lx) { fx = Math.sign(fx) * lx; s.zx = clamp(-(fx / fk + vx * 3200) / 90000, -.05, .05); } } else { s.zx = 0; fx = -clamp(vx * 900, -1, 1) * muR * load; }
         s.slip = Math.abs(vy) > .8 ? Math.min(1, Math.abs(vy) / 5) : 0; if (brk > .85 && Math.abs(vx) > 4) s.slip = Math.max(s.slip, .6);
-        s.rough = grass ? 1 : .15; const tgt = vx / .22; if (Math.abs(tgt) > 60 && s.spin < tgt * .4) this.chirp = Math.min(1, load / (4000 * fk) + .3); s.spin = tgt;
+        if (brk > .1) this.brakeT += brk * Math.abs(vx) * dt * .035; s.rough = grass ? 1 : .15; const tgt = vx / .22; if (Math.abs(tgt) > 60 && s.spin < tgt * .4) this.chirp = Math.min(1, load / (4000 * fk) + .3); s.spin = tgt;
         const Fw = [nrm[0] * load + f[0] * fx + rt[0] * fy, nrm[1] * load + f[1] * fx + rt[1] * fy, nrm[2] * load + f[2] * fx + rt[2] * fy], Fb = m3.tmul(R, Fw), arm = [g.p[0], g.p[1], g.p[2] - pen], Mw = v3.cross(arm, Fb);
         for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; }
         if (su === 'water') crash = 'Ditched in the water';
@@ -189,6 +191,7 @@
       this.pos[0] += this.vel[0] * dt; this.pos[1] += this.vel[1] * dt; this.pos[2] -= this.vel[2] * dt;
       const [a, b, cc, d] = this.q, [wp, wq, wr] = this.w, hh = dt / 2;
       this.q = [a + hh * (-b * wp - cc * wq - d * wr), b + hh * (a * wp + cc * wr - d * wq), cc + hh * (a * wq - b * wr + d * wp), d + hh * (a * wr + b * wq - cc * wp)]; const ql = Math.hypot(...this.q); this.q = this.q.map(x => x / ql);
+      this.brakeT = Math.max(0, this.brakeT - dt * .25); this.wowT = ground ? (this.wowT || 0) + dt : 0; if (this.tow && ground) { const f = m3.mul(R, [1, 0, 0]), l = Math.hypot(f[0], f[1]) || 1; this.vel[0] = f[0] / l * this.tow.v; this.vel[1] = f[1] / l * this.tow.v; this.w = [this.w[0] * .9, this.w[1] * .9, this.tow.r]; for (const s of this.gear) s.zx = s.zy = 0; }
       // --- structural limits & bookkeeping
       const sf = 1 - Math.exp(-dt * 12); // felt acceleration (non-gravitational), body axes
       for (let i = 0; i < 3; i++) this.acc[i] += ((F[i] - gb[i]) / m - this.acc[i]) * sf;
@@ -197,7 +200,7 @@
       if (ias > P.vne * 1.178) crash = 'Structural failure: exceeded never-exceed speed'; if (this.gload > P.g[0] || this.gload < P.g[1]) if (!ground) crash = 'Structural failure: overstressed the airframe';
       if (ground) { if (this.touchRec) this.touchRec.g = Math.max(this.touchRec.g, this.gload); if (this.airTime > 4 && this.touchRec) { this.touch = this.touchRec; } if (this.gear[1].load + this.gear[2].load > m * 2.4) this.airTime = 0; this.onGround = true; }
       else { this.airTime += dt; if (this.airTime > .8) { this.onGround = false; this.touchRec = null; } }
-      Object.assign(this.out, { pYaw: V > 15 ? (Math.max(pf, 0) + sw) / (P.Cndr * P.dr * qr * S * B) : 0, qb, V, ias, tas: V / KT, gs: Vgs / KT, alpha: al, beta: be, agl, vs: -this.vel[2], rho, atm, T, CL, CD, L, D, qb, J, wow: ground > 0, ay: this.acc[1], stallWarn: V > 12 && al > aSt - .045 - .0008 * fl && !(ground > 1), wind: wn });
+      Object.assign(this.out, { pYaw: V > 15 ? (Math.max(pf, 0) + sw + asym) / (P.Cndr * P.dr * qr * S * B) : 0, qb, V, ias, tas: V / KT, gs: Vgs / KT, alpha: al, beta: be, agl, vs: -this.vel[2], rho, atm, T, CL, CD, L, D, qb, J, wow: ground > 0, ay: this.acc[1], stallWarn: V > 12 && al > aSt - .045 - .0008 * fl && !(ground > 1), wind: wn });
       if (crash) { this.crashed = crash; this.crashV = v3.len(this.vel); }
     }
   }
