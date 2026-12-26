@@ -1,5 +1,5 @@
 // Headless check of the flight model against the Cessna 172S handbook.  Run: node test/physics.test.js
-require('../js/math.js'); require('../js/physics.js'); require('../js/systems.js');
+require('../js/math.js'); require('../js/planes.js'); require('../js/physics.js'); require('../js/systems.js');
 const { KT, FT, DEG, clamp } = FS;
 const flat = { height: () => 0, normal: () => [0, 0, -1], surface: () => 'paved' };
 let bad = 0;

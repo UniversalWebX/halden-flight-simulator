@@ -12,10 +12,10 @@
   // Rudder assistance for flying without pedals. On the ground it holds the nose straight unless the pilot is steering; in the air it cancels propeller yaw.
   FS.rudderHelp = function (ac, rudder, roll, s) {
     const o = ac.out; if (!o.wow) { s.ref = null; return rudder + clamp(o.pYaw + o.beta * .8, -.6, .6); }
-    const steer = rudder + roll * .85 * (1 - FS.smooth(18, 32, o.gs)), hdg = ac.euler[2] / DEG;
+    const P = ac.P, tw = P.gear[0].p[0] < 0; const steer = rudder + roll * .85 * (1 - FS.smooth(18, 32, o.gs)), hdg = ac.euler[2] / DEG;
     if (s.ref == null) s.ref = o.gs > 15 ? Math.atan2(ac.vel[1], ac.vel[0]) / DEG : hdg; // after touchdown, straighten along the direction of travel
     if (Math.abs(steer) > .06 || o.gs < .5) { s.ref = hdg; return steer; }
-    return steer + clamp(wrap180(s.ref - hdg) * .12 - ac.w[2] * 1.5, -.7, .7);
+    return steer + clamp(wrap180(s.ref - hdg) * (tw ? .10 : .12) - ac.w[2] * (tw ? 2.6 : 1.5), -.7, .7);
   };
   class Autopilot {
     constructor(ac) { this.ac = ac; this.on = false; this.hdgBug = 0; this.altSel = 3000; this.vsSel = 0; this.lat = 'ROL'; this.vert = 'VS'; this.I = 0; this.nav = null; this.bankT = 0; this.gsCap = false; }
@@ -32,16 +32,16 @@
       if (this.lat === 'HDG') bt = wrap180(this.hdgBug - hdg) * 1.1;
       else if (this.lat === 'NAV' && nav) bt = wrap180(nav.brg - track) * 1.1;
       else if (this.lat === 'APR' && nav) { if (nav.locValid) { const icpt = clamp(-nav.xte * .055, -35, 35); bt = wrap180(nav.crs + icpt - track) * 1.3; } else bt = wrap180(this.hdgBug - hdg) * 1.1; }
-      bt = clamp(bt, -20, 20) * DEG; this.bankT += clamp(bt - this.bankT, -.09 * dt, .09 * dt);
-      c.ail = clamp((this.bankT - ph) * 1.9 - a.w[0] * .55, -.6, .6);
+      const P = a.P, kq = clamp(P.apG / Math.max(a.out.qb, 1), .22, 1.3) || 1, G = P.id === 'c172' ? 1 : kq; bt = clamp(bt, -P.apBank, P.apBank) * DEG; this.bankT += clamp(bt - this.bankT, -.09 * dt, .09 * dt);
+      c.ail = clamp((this.bankT - ph) * 1.9 - a.w[0] * .55, -.6, .6) * Math.max(G, .4);
       // vertical
       const vs = a.out.vs / FT * 60; let vT = this.vsSel; const err = this.altSel - a.pos[2] / FT;
-      if (this.vert === 'ALTS' || this.vert === 'ALT') vT = clamp(err * 5, -600, 600);
+      if (this.vert === 'ALTS' || this.vert === 'ALT') vT = clamp(err * 5, -P.apVS, P.apVS);
       else if (this.vert === 'VS' && this.armAlt && Math.abs(err) < 120) this.vert = 'ALT_';
-      if (this.vert === 'ALT_') vT = clamp(err * 5, -600, 600);
-      if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, -1100, 200); } }
-      const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < 60 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * dt, -.25, .28);
-      const tT = clamp(this.I + eVS * .012, -.2, .24); c.ele = clamp((tT - th) * 3.6 - a.w[1] * 1.1, -.7, .7); c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
+      if (this.vert === 'ALT_') vT = clamp(err * 5, -P.apVS, P.apVS);
+      if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, -1100 - P.apVS, 200); } }
+      const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < P.v.app * .92 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * dt * Math.min(1, 65 / Math.max(a.out.V, 30)), -.25, .28);
+      const tT = clamp(this.I + eVS * .012 * Math.min(1, 65 / Math.max(a.out.V, 30)), -.2, .24); c.ele = clamp((tT - th) * 3.6 - a.w[1] * 1.1, -.7, .7) * G; c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
       if (this.auto2) c.rud = clamp(a.out.beta * 3, -.5, .5);
     }
     get modes() { return this.on ? ['AP', this.lat === 'APR' ? (this.nav ? 'APR' : 'APR') : this.lat, this.gsCap ? 'GS' : this.vert === 'VS' ? 'VS' : 'ALT'] : ['', '', '']; }
