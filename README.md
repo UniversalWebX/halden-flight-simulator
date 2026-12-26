@@ -2,7 +2,7 @@
 
 A flight simulator that runs in Chrome or Edge. Nothing to install: open `index.html`.
 
-Aircraft: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300 and Citation CJ1.
+Aircraft: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boeing 737-800 and 747-400, Airbus A320neo and A380.
 
 ## Yoke setup
 

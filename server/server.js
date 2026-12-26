@@ -1,6 +1,6 @@
 // Halden multiplayer relay. Holds no accounts and stores nothing: it checks each update and passes it to the other pilots in the same room.
 const http = require('http'), ws = require('./ws');
-const PORT = +process.env.PORT || 8173, TICK = 100, ROOM_MAX = 16, CONN_MAX = +process.env.CONN_MAX || 160, IP_MAX = 10, WX = ['clear', 'few', 'sct', 'bkn', 'ovc', 'ifr'], PLANES = ['c172', 'cub', 'sr22', 'extra', 'cj1'];
+const PORT = +process.env.PORT || 8173, TICK = 100, ROOM_MAX = 16, CONN_MAX = +process.env.CONN_MAX || 160, IP_MAX = 10, WX = ['clear', 'few', 'sct', 'bkn', 'ovc', 'ifr'], PLANES = ['c172', 'cub', 'sr22', 'extra', 'cj1', 'b738', 'b744', 'a320', 'a388'];
 const rooms = new Map(), ips = new Map(); let nextId = 1, conns = 0;
 const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 const cleanName = s => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim() || 'Pilot';

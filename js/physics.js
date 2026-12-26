@@ -44,7 +44,7 @@
       const s = this.wind.turb * (0.55 + this.wind.kt * .035) * smooth(0, 60, agl + 12), L = [lerp(120, 450, smooth(0, 600, agl)), lerp(120, 450, smooth(0, 600, agl)), clamp(agl, 25, 350)];
       const va = Math.max(V, 12);
       for (let i = 0; i < 3; i++) { const a = va / L[i] * dt; this.gust[i] += -this.gust[i] * a + (i == 2 ? .75 : 1) * s * Math.sqrt(2 * a) * gauss(); }
-      const a = va / 40 * dt; this.pg += -this.pg * a + s * .035 * Math.sqrt(2 * a) * gauss();
+      const a = va / 40 * dt; this.pg += -this.pg * a + s * .035 * Math.min(1, 11 / this.P.B) * Math.sqrt(2 * a) * gauss();
     }
 
     update(dt) { // variable frame dt -> fixed 240 Hz steps
@@ -87,7 +87,7 @@
       }
       if (jet) {
         const go = fuel && c.mix > .12; if (!this.running && go && this.n1 > .16 && (c.starter || this.n1 > .22)) this.running = true; if (this.running && !go) this.running = false;
-        const nt = this.running ? .3 + .7 * Math.pow(clamp(c.thr, 0, 1), .8) : c.starter && c.battery ? .2 : Math.min(.12, V / 900); this.n1 += clamp((nt - this.n1) * (this.running ? 1.6 : .5), -.16, .04 + .16 * this.n1) * dt; this.rpm = this.n1 * E.rpm;
+        const nt = this.running ? .3 + .7 * Math.pow(clamp(c.thr, 0, 1), .8) : c.starter && c.battery ? .2 : Math.min(.12, V / 900); this.n1 += clamp((nt - this.n1) * (this.running ? 1.6 : .5), -.16, (.04 + .16 * this.n1) * (E.lag || 1)) * dt; this.rpm = this.n1 * E.rpm;
         const M_ = V / Math.sqrt(401.9 * atm.T); T = this.running ? E.T * Math.pow(rho / 1.225, .75) * (1 - .75 * M_ + .4 * M_ * M_) * (.035 + .965 * Math.pow(clamp((this.n1 - .3) / .7, 0, 1), 1.7)) : 0; this.mach = M_;
       }
       const T0 = E.T0, Qf = T0 * (.055 + .065 * this.rpm / E.rpm) * (this.rpm > 1 ? 1 : 0);
@@ -96,7 +96,7 @@
       if (!jet) this.rpm = Math.max(0, this.rpm + (Qe - Qf - Qp) / PROP_I * dt * 9.5493);
       if (!jet && this.rpm < 25 && !c.starter && Qe === 0) this.rpm *= 1 - 3 * dt;
       const hp = jet ? 0 : Math.max(0, (Qe - Qf) * this.rpm / 9.5493 / 745.7); this.pw = jet ? clamp((this.n1 - .3) / .7, 0, 1) : clamp(hp / (E.T0 * E.rpm / 8100), 0, 1);
-      this.ff = !this.running ? 0 : jet ? 14 + T / 4.448 * .475 * 1.12 / 6.7 : (.4 + hp / 300 + hp * .0735) * (.45 + .63 * c.mix); // US gal/h
+      this.ff = !this.running ? 0 : jet ? E.T * .0008 + T / 4.448 * (E.tsfc || .475) * 1.12 / 6.7 : (.4 + hp / 300 + hp * .0735) * (.45 + .63 * c.mix); // US gal/h
       for (let i = 0; i < 2; i++) this.fuel[i] = Math.max(0, this.fuel[i] - this.ff / 7200 * dt);
       this.hp = hp; this.oilT += ((this.running ? 78 + this.pw * 20 : 15) - this.oilT) * dt / 90;
       this.egt = this.running ? jet ? 820 + 480 * this.pw : 1080 + 380 * clamp(1 - Math.abs(mErr + .1) * 1.5, 0, 1) * (.6 + .4 * mapf) : 60;
@@ -141,18 +141,19 @@
       F[0] += gb[0]; F[1] += gb[1]; F[2] += gb[2];
       // --- landing gear
       let ground = 0, crash = null;
-      const nrm = agl < 8 ? env.normal(pN, pE) : [0, 0, -1]; // NED, pointing up
+      const near = P.near || 8, fk = Math.max(1, m / 1100); // tyre and hull stiffness grow with weight
+      const nrm = agl < near ? env.normal(pN, pE) : [0, 0, -1]; // NED, pointing up
       const Vgs = Math.hypot(this.vel[0], this.vel[1]);
       const stT = this.surf.rud * lerp(P.steer[0], P.steer[1], smooth(2, 26, Vgs)); this.steer += (stT - this.steer) * Math.min(1, dt * 8);
-      if (agl < 8) for (let i = 0; i < 3; i++) {
+      if (agl < near) for (let i = 0; i < 3; i++) {
         const g = GEAR[i], s = this.gear[i]; if (this.gearPos < .97) { s.comp = 0; s.load = 0; s.slip = 0; continue; } const rp = m3.mul(R, g.p), wN = pN + rp[0], wE = pE + rp[1], wh = h - rp[2], gz = env.height(wN, wE), pen = gz - wh;
         if (pen <= 0) { s.comp = 0; s.zx = s.zy = 0; s.load = 0; s.slip = 0; s.spin *= 1 - .4 * dt; continue; }
         ground++;
         const vw = v3.add(this.vel, m3.mul(R, v3.cross(this.w, g.p))), vn = v3.dot(vw, nrm);
         if (!this.onGround && i > 0 && !this.touchRec) this.touchRec = { vs: this.vel[2], V, pitch: this.euler[1], bank: this.euler[0], n: pN, e: pE, g: 1 };
-        if (vn < -6.2) crash = 'Landing gear collapsed on impact';
+        if (vn < -(P.sinkMax || 6.2)) crash = 'Landing gear collapsed on impact';
         const load = clamp(g.k * pen * (1 + pen * 3) - g.c * vn * Math.min(1, pen / .03), 0, m * 58);
-        if (pen > .42) crash = 'Landing gear collapsed on impact';
+        if (pen > (P.travel || .42)) crash = 'Landing gear collapsed on impact';
         s.comp = pen; s.load = load;
         // wheel axes on the ground plane
         let f = [Math.cos(this.steer * (g.steer || 0)), Math.sin(this.steer * (g.steer || 0)), 0]; f = m3.mul(R, f); f = v3.norm(v3.sub(f, v3.scale(nrm, v3.dot(f, nrm))));
@@ -160,23 +161,23 @@
         const su = env.surface(wN, wE), grass = su !== 'paved', brk = Math.max(c.park ? 1 : 0, g.brake === 'l' ? c.brakeL : g.brake === 'r' ? c.brakeR : 0) * (g.brake ? 1 : 0);
         const muY = grass ? .5 : .8, muB = (grass ? .35 : .62) * brk, muR = (grass ? .055 : .016);
         // bristle friction: static grip with a breakaway limit
-        s.zy = s.zy + vy * dt; let fy = -(s.zy * 90000 + vy * 2600), ly = muY * load; if (Math.abs(fy) > ly) { fy = Math.sign(fy) * ly; s.zy = clamp(-(fy + vy * 2600) / 90000, -.06, .06); } if (Math.abs(vy) > 1.5 || Math.abs(vx) > 3) s.zy *= 1 - 12 * dt;
-        let fx = 0; if (brk > .02 || Math.abs(vx) < .15 && this.rpm < 900) { s.zx += vx * dt; const lx = (muB + muR) * load; fx = -(s.zx * 90000 + vx * 3200); if (Math.abs(fx) > lx) { fx = Math.sign(fx) * lx; s.zx = clamp(-(fx + vx * 3200) / 90000, -.05, .05); } } else { s.zx = 0; fx = -clamp(vx * 900, -1, 1) * muR * load; }
+        s.zy = s.zy + vy * dt; let fy = -(s.zy * 90000 + vy * 2600) * fk, ly = muY * load; if (Math.abs(fy) > ly) { fy = Math.sign(fy) * ly; s.zy = clamp(-(fy / fk + vy * 2600) / 90000, -.06, .06); } if (Math.abs(vy) > 1.5 || Math.abs(vx) > 3) s.zy *= 1 - 12 * dt;
+        let fx = 0; if (brk > .02 || Math.abs(vx) < .15 && this.rpm < 900) { s.zx += vx * dt; const lx = (muB + muR) * load; fx = -(s.zx * 90000 + vx * 3200) * fk; if (Math.abs(fx) > lx) { fx = Math.sign(fx) * lx; s.zx = clamp(-(fx / fk + vx * 3200) / 90000, -.05, .05); } } else { s.zx = 0; fx = -clamp(vx * 900, -1, 1) * muR * load; }
         s.slip = Math.abs(vy) > .8 ? Math.min(1, Math.abs(vy) / 5) : 0; if (brk > .85 && Math.abs(vx) > 4) s.slip = Math.max(s.slip, .6);
-        s.rough = grass ? 1 : .15; const tgt = vx / .22; if (Math.abs(tgt) > 60 && s.spin < tgt * .4) this.chirp = Math.min(1, load / 4000 + .3); s.spin = tgt;
+        s.rough = grass ? 1 : .15; const tgt = vx / .22; if (Math.abs(tgt) > 60 && s.spin < tgt * .4) this.chirp = Math.min(1, load / (4000 * fk) + .3); s.spin = tgt;
         const Fw = [nrm[0] * load + f[0] * fx + rt[0] * fy, nrm[1] * load + f[1] * fx + rt[1] * fy, nrm[2] * load + f[2] * fx + rt[2] * fy], Fb = m3.tmul(R, Fw), arm = [g.p[0], g.p[1], g.p[2] - pen], Mw = v3.cross(arm, Fb);
         for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; }
         if (su === 'water') crash = 'Ditched in the water';
       } else for (const s of this.gear) { s.comp = 0; s.load = 0; s.slip = 0; s.spin *= 1 - .4 * dt; }
       // --- hull contact
       this.scrape = 0;
-      if (agl < 10) for (const H_ of P.hull) {
+      if (agl < near + 2) for (const H_ of P.hull) {
         const hp_ = { p: H_, n: H_[3], soft: H_[3] === 'tail' }, rp = m3.mul(R, hp_.p), gz = env.height(pN + rp[0], pE + rp[1]), pen = gz - (h - rp[2]);
         if (pen > 0) {
           const vw = v3.add(this.vel, m3.mul(R, v3.cross(this.w, hp_.p))), vn = vw[2], sp = v3.len(vw);
           if (env.surface(pN, pE) === 'water') crash = 'Ditched in the water';
-          else if (!hp_.soft && (vn > 2.2 || sp > 9) || vn > 5) crash = { wingtip: 'Wing struck the ground', propeller: 'Propeller strike', nose: 'Nose-over', tail: 'Tail strike', belly: 'Impact with terrain', roof: 'Aircraft inverted', fin: 'Aircraft inverted' }[hp_.n];
-          const fz = -(pen * 40000 + Math.max(0, vn) * 4000), fr = clamp(sp * 500, 0, 1) * Math.abs(fz) * .4 / Math.max(sp, .1);
+          else if (!hp_.soft && (vn > 2.2 || sp > 9) || vn > 5) crash = { wingtip: 'Wing struck the ground', propeller: 'Propeller strike', nose: 'Nose-over', engine: 'Engine struck the ground', tail: 'Tail strike', belly: 'Impact with terrain', roof: 'Aircraft inverted', fin: 'Aircraft inverted' }[hp_.n];
+          const fz = -(pen * 40000 + Math.max(0, vn) * 4000) * fk, fr = clamp(sp * 500, 0, 1) * Math.abs(fz) * .4 / Math.max(sp, .1);
           const Fb = m3.tmul(R, [-vw[0] * fr, -vw[1] * fr, fz]), Mw = v3.cross(hp_.p, Fb); for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; } this.scrape = 1;
         }
       }

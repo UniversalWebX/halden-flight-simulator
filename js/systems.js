@@ -31,17 +31,17 @@
       let bt = 0;
       if (this.lat === 'HDG') bt = wrap180(this.hdgBug - hdg) * 1.1;
       else if (this.lat === 'NAV' && nav) bt = wrap180(nav.brg - track) * 1.1;
-      else if (this.lat === 'APR' && nav) { if (nav.locValid) { const icpt = clamp(-nav.xte * .055, -35, 35); bt = wrap180(nav.crs + icpt - track) * 1.3; } else bt = wrap180(this.hdgBug - hdg) * 1.1; }
+      else if (this.lat === 'APR' && nav) { if (nav.locValid) { const hv = a.P.liner, off = nav.xte, icpt = clamp(-off * (hv ? .034 : .055), hv ? -25 : -35, hv ? 25 : 35); bt = wrap180(nav.crs + icpt - track) * (hv ? 1.9 : 1.3); } else bt = wrap180(this.hdgBug - hdg) * 1.1; }
       const P = a.P, kq = clamp(P.apG / Math.max(a.out.qb, 1), .22, 1.3) || 1, G = P.id === 'c172' ? 1 : kq; bt = clamp(bt, -P.apBank, P.apBank) * DEG; this.bankT += clamp(bt - this.bankT, -.09 * dt, .09 * dt);
-      c.ail = clamp((this.bankT - ph) * 1.9 - a.w[0] * .55, -.6, .6) * Math.max(G, .4);
+      c.ail = clamp((this.bankT - ph) * 1.9 - a.w[0] * (P.liner ? 1.4 : .55), P.liner ? -.9 : -.6, P.liner ? .9 : .6) * Math.max(G, P.liner ? 1 : .4);
       // vertical
       const vs = a.out.vs / FT * 60; let vT = this.vsSel; const err = this.altSel - a.pos[2] / FT;
       if (this.vert === 'ALTS' || this.vert === 'ALT') vT = clamp(err * 5, -P.apVS, P.apVS);
       else if (this.vert === 'VS' && this.armAlt && Math.abs(err) < 120) this.vert = 'ALT_';
       if (this.vert === 'ALT_') vT = clamp(err * 5, -P.apVS, P.apVS);
       if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, -1100 - P.apVS, 200); } }
-      const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < P.v.app * .92 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * dt * Math.min(1, 65 / Math.max(a.out.V, 30)), -.25, .28);
-      const tT = clamp(this.I + eVS * .012 * Math.min(1, 65 / Math.max(a.out.V, 30)), -.2, .24); c.ele = clamp((tT - th) * 3.6 - a.w[1] * 1.1, -.7, .7) * G; c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
+      const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < P.v.app * .92 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * dt * Math.min(1, 65 / Math.max(a.out.V, 30)) * (P.liner ? (Math.abs(eVS) > 2.5 ? .12 : .5) : 1), -.25, .28);
+      const tT = clamp(this.I + eVS * (P.liner ? .022 : .012) * Math.min(1, 65 / Math.max(a.out.V, 30)), -.2, .24); c.ele = clamp((tT - th) * 3.6 - a.w[1] * (P.apD || 1.1), -.7, .7) * G; c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
       if (this.auto2) c.rud = clamp(a.out.beta * 3, -.5, .5);
     }
     get modes() { return this.on ? ['AP', this.lat === 'APR' ? (this.nav ? 'APR' : 'APR') : this.lat, this.gsCap ? 'GS' : this.vert === 'VS' ? 'VS' : 'ALT'] : ['', '', '']; }
