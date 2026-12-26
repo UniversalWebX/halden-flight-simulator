@@ -19,7 +19,7 @@ const tell = (r, o, not) => { const f = JSON.stringify(o); for (const q of r.p.v
 const pub = q => ({ id: q.id, n: q.n, c: q.c, p: q.p });
 
 // Shared cockpit: h = host (owns the aircraft), g = guest, f = whoever is flying. Only the flying pilot's cockpit data is relayed.
-const OPS = ['flapsDown', 'flapsUp', 'parkBrake', 'landing', 'apToggle', 'apHdg', 'apNav', 'apApr', 'apAlt', 'navNext'], crewMsg = c => ({ t: 'b', h: c.h.id, g: c.g.id, f: c.f.id }), mate = q => q.crew.h === q ? q.crew.g : q.crew.h;
+const OPS = ['flapsDown', 'flapsUp', 'parkBrake', 'landing', 'apToggle', 'apHdg', 'apNav', 'apApr', 'apAlt', 'navNext', 'gear', 'speedbrake'], crewMsg = c => ({ t: 'b', h: c.h.id, g: c.g.id, f: c.f.id }), mate = q => q.crew.h === q ? q.crew.g : q.crew.h;
 const unlink = q => { const c = q.crew; if (!c) return; c.h.crew = c.g.crew = null; tell(c.h.room, { t: 'e', h: c.h.id, g: c.g.id }); };
 const cockpit = d => Array.isArray(d) && d.length >= 30 && d.length <= 60 && d.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1e13);
 function crewIn(q, m, now) {
@@ -44,10 +44,10 @@ srv.on('upgrade', (req, sock) => {
   sock.on('error', () => { }); const ip = String(req.headers['x-forwarded-for'] || sock.remoteAddress).split(',')[0].trim().slice(0, 64); if (req.url.split('?')[0] !== '/ws' || conns >= CONN_MAX || (ips.get(ip) || 0) >= IP_MAX) return sock.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
   const w = ws.accept(req, sock); if (!w) return; conns++; ips.set(ip, (ips.get(ip) || 0) + 1); const q = { id: nextId++, w, ip, room: null, s: null, at: 0, sent: 0, tok: 70, tt: Date.now() }; const greet = setTimeout(() => { if (!q.room) w.close(1008, 'no hello'); }, 10000);
   w.onclose = () => { clearTimeout(greet); all.delete(q); leave(q); }; all.add(q);
-  w.onmessage = txt => { const now = Date.now(); q.tok = Math.min(70, q.tok + (now - q.tt) * .05); q.tt = now; if (--q.tok < 0) return w.close(1008, 'too fast'); let m; try { m = JSON.parse(txt); } catch { return w.close(1007, 'bad json'); } if (!m || typeof m !== 'object') return; if (m.t === 'h') join(q, m); else if (m.t === 's' && q.room) { const d = cleanState(m.d); if (d) { q.s = d; q.at = now; } } else if (m.t === 'p' && q.room && PLANES.includes(m.p) && m.p !== q.p) { q.p = m.p; tell(q.room, { t: 'j', ...pub(q) }, q); } else if (q.room && 'qakcou'.includes(m.t)) crewIn(q, m, now); };
+  w.onmessage = txt => { const now = Date.now(); q.tok = Math.min(70, q.tok + (now - q.tt) * .05); q.tt = now; if (--q.tok < 0) return w.close(1008, 'too fast'); let m; try { m = JSON.parse(txt); } catch { return w.close(1007, 'bad json'); } if (!m || typeof m !== 'object') return; if (m.t === 'z') return w.close(1000, 'bye'); if (m.t === 'h') join(q, m); else if (m.t === 's' && q.room) { const d = cleanState(m.d); if (d) { q.s = d; q.at = now; } } else if (m.t === 'p' && q.room && PLANES.includes(m.p) && m.p !== q.p) { q.p = m.p; tell(q.room, { t: 'j', ...pub(q) }, q); } else if (q.room && 'qakcou'.includes(m.t)) crewIn(q, m, now); };
 });
 const all = new Set(); // every open connection
 setInterval(() => { for (const r of rooms.values()) { if (r.p.size < 2) continue; const L = []; for (const q of r.p.values()) if (q.s && q.at > q.sent) L.push(q); if (!L.length) continue; const str = new Map(L.map(q => [q.id, JSON.stringify([q.id, q.at, ...q.s])])); for (const q of L) q.sent = q.at; for (const to of r.p.values()) { const parts = []; for (const [id, s] of str) if (id !== to.id) parts.push(s); if (parts.length) to.w.send('{"t":"w","p":[' + parts.join() + ']}'); } } }, TICK);
-setInterval(() => { for (const q of all) { if (!q.w.alive) { q.w.end(); continue; } q.w.alive = false; q.w.ping(); } }, 30000);
+setInterval(() => { for (const q of all) { if (!q.w.alive) { q.w.end(); continue; } q.w.alive = false; q.w.ping(); } }, 12000);
 const stop = () => { for (const q of all) q.w.close(1001, 'restart'); srv.close(); setTimeout(() => process.exit(0), 800); }; process.on('SIGTERM', stop); process.on('SIGINT', stop);
 srv.listen(PORT, () => console.log('listening on ' + PORT));

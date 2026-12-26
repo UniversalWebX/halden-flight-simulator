@@ -1,6 +1,8 @@
 # Halden Flight Simulator
 
-A Cessna 172S simulator that runs in Chrome or Edge. Nothing to install: open `index.html`.
+A flight simulator that runs in Chrome or Edge. Nothing to install: open `index.html`.
+
+Aircraft: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300 and Citation CJ1.
 
 ## Yoke setup
 
@@ -31,6 +33,7 @@ The relay in `server/` needs only Node: `node server/server.js` runs it on port 
 
 ## Files
 
+- `js/planes.js`: the numbers that make each aircraft fly differently
 - `js/physics.js`: flight model, engine, landing gear, stall and spin behaviour
 - `js/systems.js`: ILS navigation and autopilot
 - `js/world.js`: terrain, airports, towns, roads
@@ -40,4 +43,4 @@ The relay in `server/` needs only Node: `node server/server.js` runs it on port 
 
 - `js/net.js`, `server/`: multiplayer client and relay
 
-`node test/server.test.js` checks the multiplayer server. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
+`node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks every aircraft against published figures. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.

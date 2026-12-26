@@ -12,7 +12,7 @@
 
 <div id="hud" hidden>
   <div class="data">
-    <div><b id="h-ias">0</b><span>kt airspeed</span></div><div><b id="h-alt">0</b><span>ft altitude</span></div><div><b id="h-vs">0</b><span>ft/min</span></div><div><b id="h-hdg">000</b><span>heading</span></div><div><b id="h-thr">0</b><span>% throttle</span></div><div><b id="h-flap">Up</b><span>flaps</span></div><div><b id="h-trim">0</b><span>trim</span></div>
+    <div><b id="h-ias">0</b><span>kt airspeed</span></div><div><b id="h-alt">0</b><span>ft altitude</span></div><div><b id="h-vs">0</b><span>ft/min</span></div><div><b id="h-hdg">000</b><span>heading</span></div><div><b id="h-thr">0</b><span>% throttle</span></div><div><b id="h-flap">Up</b><span>flaps</span></div><div id="h-gearw" hidden><b id="h-gear">Down</b><span>gear</span></div><div><b id="h-trim">0</b><span>trim</span></div>
   </div>
   <div class="ap" role="group" aria-label="Autopilot">
     <button data-ap="AP">Autopilot</button><button data-ap="HDG">HDG</button><button data-ap="NAV">NAV</button><button data-ap="APR">APR</button><button data-ap="ALT">ALT</button>
@@ -32,9 +32,10 @@
 <section id="map" hidden><div class="mapbox"><canvas id="mapc"></canvas><div class="mapbtn"><button id="m-in" aria-label="Zoom in">+</button><button id="m-out" aria-label="Zoom out">−</button><button id="m-me">Find me</button></div></div><div class="side"><h2>Map</h2><p>Drag to move, scroll to zoom. Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><div id="m-ph" hidden><h3>Pilots</h3><ul id="m-pilots" class="pilots"></ul></div><ul id="m-list"></ul><button id="m-close" class="main">Close map</button></div></section>
 
 <main id="menu" hidden>
-  <header><h1>Halden Flight Simulator</h1><p>Cessna 172S Skyhawk</p></header>
+  <header><h1>Halden Flight Simulator</h1><p>Choose a plane, a place and the weather</p></header>
   <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Flight</button><button role="tab" data-tab="net">Multiplayer</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav>
   <div class="pane" id="t-fly">
+    <fieldset><legend>Aircraft</legend><div class="planes" id="s-plane"></div><p id="s-pinfo" class="note"></p></fieldset>
     <label class="f">Airport<select id="s-apt"></select></label>
     <fieldset><legend>Start</legend><div class="seg" id="s-start"><button data-v="runway">Runway</button><button data-v="ramp">Cold and dark</button><button data-v="final">Final approach</button><button data-v="air">In the air</button></div></fieldset>
     <p id="s-lock" class="note" hidden>Time, weather and wind are shared with your multiplayer room.</p>
@@ -79,6 +80,6 @@
   <footer><button id="go" class="main big">Fly</button><button id="resume" hidden>Back to flight</button><span id="s-note"></span></footer>
 </main>
 <div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p></div>
-<script src="js/math.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/main.js"></script>
+<script src="js/math.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/main.js"></script>
 </body>
 </html>

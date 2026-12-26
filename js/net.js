@@ -15,11 +15,11 @@
       const o = N.want; if (!o) return; if (N.state === 'on') { o.t0 = Date.now(); o.tries = 0; N.lost = true; } if (Date.now() - o.t0 > 120000) { N.want = null; N.state = 'off'; N.msg = 'Could not reach the multiplayer server. Try again in a minute.'; return N.on('state'); }
       N.state = 'connecting'; N.on('state'); clearTimeout(N.rt); N.rt = setTimeout(N.open, Math.min(1000 * 1.6 ** o.tries++, 6000) * (.8 + Math.random() * .4));
     },
-    disconnect(quiet) { N.want = null; clearTimeout(N.rt); clearInterval(N.timer); const w = N.ws; N.ws = null; if (w) w.close(); N.dropCrew(); N.players.clear(); N.state = 'off'; N.msg = ''; N.lost = false; if (!quiet) N.on('state'); },
+    disconnect(quiet) { N.want = null; clearTimeout(N.rt); clearInterval(N.timer); const w = N.ws; N.ws = null; if (w) { try { w.readyState === 1 && w.send('{"t":"z"}'); } catch (e) { } w.close(); } N.dropCrew(); N.players.clear(); N.state = 'off'; N.msg = ''; N.lost = false; if (!quiet) N.on('state'); },
     recv(m) {
       if (m.t === 'i') { N.id = m.id; N.room = m.room; N.state = 'on'; N.msg = ''; N.off_ = Date.now() - m.now; N.players.clear(); m.p.forEach(N.add); N.crew = null; N.pairs = new Map(); (m.b || []).forEach(N.pair); clearInterval(N.timer); N.timer = setInterval(N.push, RATE); N.last = ''; N.on('welcome', { env: m.env, age: m.age, again: N.lost }); N.lost = false; N.on('state'); }
       else if (m.t === 'x') { N.full = true; }
-      else if (m.t === 'j') { const had = N.players.has(m.id); N.add(m); if (!had) N.on('join', N.players.get(m.id)); N.on('state'); }
+      else if (m.t === 'j') { const had = N.players.has(m.id); if (had) N.players.get(m.id).p = m.p; N.add(m); if (!had) N.on('join', N.players.get(m.id)); N.on('state'); }
       else if (m.t === 'l') { const p = N.players.get(m.id); N.players.delete(m.id); if (p) N.on('leave', p); N.on('state'); }
       else if (m.t === 'q') N.on('ask', m); else if (m.t === 'n') N.on('refused', { ...m, p: N.players.get(m.id) }); else if (m.t === 'o') N.on('op', m.a);
       else if (m.t === 'b') N.pair(m); else if (m.t === 'e') { N.pairs.delete(m.h); if (N.crew && N.crew.h === m.h) { const c = N.crew; N.crew = null; N.on('crew', { ended: c }); } N.on('state'); }
@@ -27,7 +27,7 @@
       else if (m.t === 'w') { const now = Date.now(); for (const s of m.p) { const p = N.players.get(s[0]); if (!p) continue; N.off_ = Math.min(N.off_ + .6, now - s[1]); p.buf.push(s); if (p.buf.length > 20) p.buf.shift(); } }
     },
     // --- shared cockpit
-    CLEN: 43, pairs: new Map(), mirror: () => !!N.crew && N.crew.f !== N.id, mateId: () => N.crew ? (N.crew.h === N.id ? N.crew.g : N.crew.h) : 0, mate: () => N.players.get(N.mateId()),
+    CLEN: 50, pairs: new Map(), mirror: () => !!N.crew && N.crew.f !== N.id, mateId: () => N.crew ? (N.crew.h === N.id ? N.crew.g : N.crew.h) : 0, mate: () => N.players.get(N.mateId()),
     pair(m) { N.pairs.set(m.h, m); if (m.h === N.id || m.g === N.id) { const was = N.crew; N.crew = m; if (!was || was.f !== m.f) { N.cbuf = []; N.on('crew', { start: !was, was }); } } N.on('state'); },
     dropCrew() { if (N.crew) { const c = N.crew; N.crew = null; N.on('crew', { ended: c }); } N.pairs.clear(); },
     tx(o) { if (N.ws && N.ws.readyState === 1) N.ws.send(JSON.stringify(o)); },
@@ -52,5 +52,6 @@
   };
   // Paint accents, indexed by the colour number sent over the network
   FS.PAINTS = [['Red', [.30, .018, .02]], ['Blue', [.02, .07, .34]], ['Green', [.02, .17, .05]], ['Orange', [.55, .14, .01]], ['Purple', [.16, .03, .28]], ['Teal', [.01, .20, .22]], ['Gold', [.46, .28, .03]], ['Black', [.015, .015, .018]]];
+  addEventListener('pagehide', () => { try { N.ws && N.ws.readyState === 1 && N.ws.send('{"t":"z"}'); } catch (e) { } });
   FS.Net = N;
 })();
