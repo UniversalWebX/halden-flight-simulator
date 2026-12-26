@@ -1,7 +1,7 @@
 (function () {
   const { clamp, lerp, smooth, DEG, FT, KT, NM, v3, m4, m3, quat, wrap180, wrap360, Input: I, World: W, Panel } = FS, $ = id => document.getElementById(id);
-  const WX = { clear: { cover: 0, base: 1500, top: 2300, haze: 1.6e-5, qnh: 30.12 }, few: { cover: .40, base: 1250, top: 2350, haze: 2.2e-5, qnh: 30.02 }, sct: { cover: .52, base: 1150, top: 2500, haze: 3e-5, qnh: 29.95 }, bkn: { cover: .68, base: 1050, top: 2300, haze: 4.5e-5, qnh: 29.84 }, ovc: { cover: .97, base: 750, top: 1500, haze: 9e-5, qnh: 29.71, dens: 1 }, ifr: { cover: 1, base: 190, top: 800, haze: 4.5e-4, qnh: 29.60, dens: 1 } };
-  const QUAL = [{ scale: .7, clouds: 28, cloudDiv: 3, trees: 1500, treeN: 200, msaa: 0 }, { scale: .85, clouds: 40, cloudDiv: 3, trees: 2500, treeN: 320, msaa: 2 }, { scale: 1, clouds: 56, cloudDiv: 2, trees: 3500, treeN: 460, msaa: 4 }, { scale: 1, clouds: 96, cloudDiv: 2, trees: 5500, treeN: 700, msaa: 4 }];
+  const WX = { clear: { cirrus: .45, cover: 0, base: 1500, top: 2300, haze: 1.6e-5, qnh: 30.12 }, few: { cirrus: .75, cover: .40, base: 1250, top: 2350, haze: 2.2e-5, qnh: 30.02 }, sct: { cover: .52, base: 1150, top: 2500, haze: 3e-5, qnh: 29.95 }, bkn: { cover: .68, base: 1050, top: 2300, haze: 4.5e-5, qnh: 29.84 }, ovc: { cirrus: 0, cover: .97, base: 750, top: 1500, haze: 9e-5, qnh: 29.71, dens: 1 }, ifr: { cirrus: 0, cover: 1, base: 190, top: 800, haze: 4.5e-4, qnh: 29.60, dens: 1 } };
+  const QUAL = [{ scale: .7, clouds: 28, cloudDiv: 3, trees: 1500, treeN: 200, msaa: 0, sm: 0, treeHi: 0 }, { scale: .85, clouds: 40, cloudDiv: 3, trees: 2500, treeN: 320, msaa: 2, sm: 1024, treeHi: 0 }, { scale: 1, clouds: 56, cloudDiv: 2, trees: 3500, treeN: 520, msaa: 4, sm: 2048, treeHi: 1 }, { scale: 1, clouds: 96, cloudDiv: 2, trees: 5500, treeN: 850, msaa: 4, sm: 4096, treeHi: 1 }];
   const cfg = { apt: 'KPHN', start: 'runway', hour: 10, plane: 'c172', wx: 'few', wd: 110, wk: 6, tb: .2, q: 2, vol: .7, fov: 62, crash: true, yoke: true, shake: true, userQ: false, col: 0, name: '', room: '', priv: false };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('flightsim.settings.v1'))); } catch (e) { } const save = () => { try { localStorage.setItem('flightsim.settings.v1', JSON.stringify({ ...cfg, ...(solo || {}) })); } catch (e) { } };
   let R, ac, ap, snd, ends = [], ovr, state = 'load', view = 0, hudMode = 0, prev = 0, time = 0, hour = 10, propA = 0, wheel = [0, 0, 0], sys = {}, navRw = null, hobbs = 0, lastFlap = 0, grey = 0, panelLight = 0, trail = [];
@@ -92,7 +92,7 @@
     snd.update(ac, inside, state !== 'fly' && !(mir && state === 'map'), v3.len(v3.sub(C.pos, C.p)), Math.abs(ac.flap - lastFlap) > .001); lastFlap = ac.flap; hudT -= dt; if (hudT <= 0) { hud(); hudT = .1; } uiT -= dt; if (state === 'menu' && uiT <= 0) { if (!$('t-ctl').hidden) ctlUI(); else FS.note(); uiT = .06; }
     slowT += dt; slowN++; if (slowT > 4) { FS.fps = slowN / slowT; if (!cfg.userQ && FS.fps < 33 && cfg.q > 0 && state === 'fly' && document.visibilityState === 'visible' && document.hasFocus()) { setQ(cfg.q - 1); $('g-q').value = cfg.q; toast('Graphics lowered to keep the flight smooth', 3); } slowT = slowN = 0; }
   }
-  function setQ(q) { cfg.q = q; Object.assign(R.q, QUAL[q]); R.clearTiles(); save(); }
+  function setQ(q) { cfg.q = q; Object.assign(R.q, QUAL[q]); R.shadowMap(R.q.sm); R.clearTiles(); save(); }
 
   // --- map: drag to pan, wheel to zoom
   const mv = { x: 0, y: 0, z: 0 }; let mapT = 0;
