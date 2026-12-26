@@ -94,7 +94,56 @@
     S: 845, B: 79.75, C: 12.3, hw: 3.6, K: .050, flaps: [0, 8, 17, 26, 33], aSt: .218, dCL: [0, .46, .76, 1.0, 1.12], m0: 277000, payload: 40000, fuel0: [8220, 8220], cap: [42700, 42700], I: [4.6e7, 6.4e7, 1.05e8], eng: { T: 1244000, n: 4, y: [-25.7, -14.9, 14.9, 25.7], tArm: 1.8, tsfc: .34, lag: .45 }, ffMax: 15000, mach: .89,
     gear: gearSet(28.5, -2.6, 5.6, 5.9, 2.7e6, 1.12e7), travel: 1.2, near: 28, hull: [[-9, -39.4, -1.0, 'wingtip'], [-9, 39.4, -1.0, 'wingtip'], [-27, 0, .6, 'tail'], [7, 14.7, 4.7, 'engine'], [7, -14.7, 4.7, 'engine'], [33, 0, .8, 'nose'], [0, 0, 3.7, 'belly'], [0, 0, -5, 'roof'], [-37, 0, -18, 'fin']],
     vne: 340, vno: 340, v: { r: 144, climb: 250, app: 138, final: 160, cruise: 260, thrFinal: 0.31, thrCruise: 0.354, flapFinal: 2, flapLand: 4, flapTO: 2, trimTO: .20, trimFinal: -0.019, trimCruise: 0.016 , pitchCruise: 0.03, pitchFinal: -0.045 }, arcs: { white: [112, 220], green: [148, 340] }, placard: 'VMO 340  MMO .89  VLE 250  CONF 1/2/3/FULL: 263/220/196/182', reg: 'F-HFXL', eye: [-.53, 2.10, -28.6] });
-  FS.PLANES = { c172: C172, cub: CUB, sr22: SR22, extra: EXTRA, cj1: CJ, b738: B738, b744: B744, a320: A320, a388: A388 };
+  // --- floatplanes. floats: one pair of twin floats; metres from the centre of gravity, x forward, z down.
+  //   y half spacing, bow/step/stern x positions, z keel depth at the step, beam, depth keel to deck, dead tan of the V-bottom angle, rise afterbody slope, rud water rudder area (both), sink hardest survivable touchdown m/s
+  // The three 'gear' points are the keels: they only touch hard ground.
+  const keels = (f, k) => [{ p: [f.step + (f.bow - f.step) * .55, 0, f.z - .02], k: k * .7, c: k * .085 }, { p: [f.step - .15, -f.y, f.z], k, c: k * .09 }, { p: [f.step - .15, f.y, f.z], k, c: k * .09 }];
+  const F172 = { y: 1.08, bow: 2.95, step: -.30, stern: -3.0, z: 1.62, beam: .80, depth: .56, dead: .42, rise: .115, rud: .10, sink: 3.4 };
+  const C172F = mk({
+    id: 'c172f', name: 'Cessna 172 on floats', short: 'C172F', kind: 'Seaplane', blurb: 'The easy seaplane. Lakes and harbours are your runways.', stats: '95 kt cruise, 180 hp',
+    CD0: .0600, CDb: .33, Cnb: .058, Cnr: -.115, Clb: -.080, Cm0: .036, m0: 875, payload: 150, fuel0: [18, 18], I: [1620, 2350, 3250], eng: { D: 2.03, beta: .84, ctK: 1.05 }, // fine-pitch seaplane propeller
+    floats: F172, gear: keels(F172, 90000), steer: [0, 0],
+    hull: [[.1, -5.5, -.92, 'wingtip'], [.1, 5.5, -.92, 'wingtip'], [-4.7, 0, .28, 'tail'], [2.15, 0, .82, 'propeller'], [2.0, 0, .3, 'nose'], [0, 0, .62, 'belly'], [-.2, 0, -.95, 'roof'], [-5.2, 0, -1.4, 'fin']],
+    v: { r: 54, climb: 70, app: 62, final: 70, cruise: 90, thrFinal: 0.4, thrCruise: 0.857, flapFinal: 1, flapLand: 3, flapTO: 1, trimTO: .12, trimFinal: 0.058, trimCruise: 0.002, pitchCruise: 0.04, pitchFinal: 0.012 },
+    placard: 'VNE 158  VNO 126  VA 97  VY 70  VFE 110/85  STEP TURNS WITH CARE', reg: 'C-FWTR'
+  });
+  const F2 = { y: 1.45, bow: 3.95, step: -.42, stern: -3.95, z: 2.22, beam: .98, depth: .76, dead: .42, rise: .115, rud: .17, sink: 3.6 };
+  const DHC2 = mk({
+    id: 'dhc2', name: 'de Havilland Canada Beaver', short: 'DHC-2', kind: 'Seaplane', blurb: 'The bush legend on floats. Pull the nose up to get over the hump, then ease it onto the step.', stats: '105 kt cruise, 450 hp radial',
+    S: 23.2, B: 14.63, C: 1.59, hw: 1.0, CL0: .40, CLa: 5.0, CD0: .0760, K: .056, CDb: .34, aSt: .325, aStF: .0009, flaps: [0, 15, 35, 50], dCL: [0, .36, .78, 1.0], dCD: [0, .014, .055, .105], flapRate: 4,
+    Cm0: .034, CmF: .015, Cma: -.95, Cmq: -19, Cmde: 1.18, Clb: -.080, Clda: .150, Cnb: .058, Cnr: -.115, Cndr: .070, dr: .36, qE: 5200,
+    m0: 1545, payload: 400, fuel0: [32, 32], cap: [47, 47], I: [4700, 6300, 9700],
+    eng: { type: 'cs', D: 2.59, blades: 3, J: 6.5, T0: 1610, rpm: 2300, beta: .72, betaMax: 2.2, ctK: 1.04, start: 330, Q0: 900, q0: 1900, slip: .15, tArm: .10, x: 2.95 },
+    floats: F2, gear: keels(F2, 190000), steer: [0, 0],
+    hull: [[.3, -7.25, -1.05, 'wingtip'], [.3, 7.25, -1.05, 'wingtip'], [-5.6, 0, .30, 'tail'], [2.95, 0, 1.16, 'propeller'], [2.75, 0, .55, 'nose'], [0, 0, .85, 'belly'], [-.2, 0, -1.10, 'roof'], [-6.2, 0, -1.85, 'fin']],
+    vne: 156, vno: 126, g: [5.7, -2.9], ap: false,
+    v: { r: 57, climb: 78, app: 65, final: 74, cruise: 100, thrFinal: 0.329, thrCruise: 0.738, flapFinal: 1, flapLand: 2, flapTO: 1, trimTO: .12, trimFinal: 0.045, trimCruise: 0.001, pitchCruise: 0.03, pitchFinal: -0.004 },
+    asi: [30, 180], arcs: { white: [39, 91], green: [52, 126] }, placard: 'VNE 156  VNO 126  VA 110  VY 78  FLAPS 15/35/50: 104/91/80', reg: 'C-FBVR',
+    eye: [-.28, .60, -.45], cockpit: 'side', panel: 'round', wing: 'high'
+  });
+  const F6 = { y: 1.95, bow: 4.95, step: -.50, stern: -4.75, z: 2.70, beam: 1.24, depth: .98, dead: .42, rise: .110, rud: .28, sink: 3.6 };
+  const DHC6 = mk({
+    id: 'dhc6', name: 'DHC-6 Twin Otter', short: 'DHC-6', kind: 'Seaplane', blurb: 'Twin turboprop floatplane that carries 19 people into any harbour on the coast.', stats: '145 kt cruise, 2 x 620 shp',
+    S: 39.0, B: 19.81, C: 1.98, hw: 1.3, CL0: .30, CLa: 5.35, CD0: .0710, K: .046, CDb: .34, aSt: .285, aStF: .0012, CDoff: 0, flaps: [0, 10, 20, 37], dCL: [0, .36, .68, 1.08], dCD: [0, .012, .035, .095], flapRate: 5,
+    Cm0: .040, CmF: 0, Cma: -1.15, Cmq: -24, Cmde: 1.45, trimG: .24, Clb: -.085, Clda: .135, Cnb: .085, Cnr: -.16, Cndr: .100, dr: .40, qE: 4200, qA: 6500,
+    m0: 3750, payload: 800, fuel0: [90, 90], cap: [189, 189], fuelKg: 3.04, I: [27000, 33000, 54000],
+    eng: { type: 'cs', turbine: true, n: 2, y: [-2.75, 2.75], D: 2.59, blades: 3, J: 7.5, T0: 2420, rpm: 2100, beta: .80, betaMax: 2.8, ctK: 1.10, start: 520, Q0: 0, q0: 3000, slip: .10, tArm: .50, x: 2.2, psfc: .62 },
+    floats: F6, gear: keels(F6, 440000), steer: [0, 0],
+    hull: [[0, -9.85, -1.35, 'wingtip'], [0, 9.85, -1.35, 'wingtip'], [-7.4, 0, .1, 'tail'], [2.2, 2.75, .20, 'propeller'], [2.2, -2.75, .20, 'propeller'], [6.4, 0, .55, 'nose'], [0, 0, 1.05, 'belly'], [0, 0, -1.40, 'roof'], [-8.6, 0, -3.6, 'fin']],
+    vne: 170, vno: 160, g: [4.8, -2.2], apG: 1786, apVS: 1000, apBank: 24, ap: true,
+    v: { r: 72, climb: 95, app: 78, final: 90, cruise: 140, thrFinal: 0.18, thrCruise: 0.879, flapFinal: 1, flapLand: 3, flapTO: 1, trimTO: .12, trimFinal: 0.116, trimCruise: 0.004, pitchCruise: 0.019, pitchFinal: 0.005 },
+    asi: [40, 220], arcs: { white: [56, 95], green: [74, 170] }, placard: 'VMO 170  VMC 64  VY 95  FLAPS 10/20/37: 103/95/85', reg: 'C-FOTR',
+    eye: [-.28, .60, -2.95], cockpit: 'side', panel: 'glass', wing: 'high', near: 9
+  });
+  FS.PLANES = { c172: C172, cub: CUB, sr22: SR22, extra: EXTRA, cj1: CJ, b738: B738, b744: B744, a320: A320, a388: A388, c172f: C172F, dhc2: DHC2, dhc6: DHC6 };
+  // Shape of a float at distance x from the centre of gravity: keel depth, beam, and how fast the keel drops going forward
+  const shape = (f, x) => { if (x >= f.step) { const u = (x - f.step) / (f.bow - f.step); return { z: f.z - f.depth * .80 * u ** 3, b: f.beam * (1 - .72 * u ** 4), s: -f.depth * 2.4 * u * u / (f.bow - f.step) }; } const d = f.step - x; return { z: f.z - .075 * f.beam - d * f.rise, b: f.beam * (1 - .55 * d / (f.step - f.stern)), s: f.rise }; };
+  // Slices the water forces are summed over (built once per type)
+  FS.floatStations = P => P.floats.st || (P.floats.st = (() => { const f = P.floats, L = []; for (const [a, b, n, fore] of [[f.step, f.bow, 6, 1], [f.stern, f.step, 5, 0]]) for (let i = 0; i < n; i++) { const dx = (b - a) / n, x = a + (i + .5) * dx, q = shape(f, x); for (const s of [-1, 1]) L.push({ x, y: s * f.y, z: q.z, b: q.b, s: q.s, dx, fore, bow: fore && i === n - 1, h: Math.max(.05, q.z - (f.z - f.depth)) }); } return L; })());
+  // immersed cross-section (m2) at keel depth d: V-bottom, then straight sides up to the deck
+  FS.floatSection = (q, d, dead) => { d = Math.min(d, q.h); const c = q.b / 2 * dead; return d < c ? d * d / dead : c * c / dead + (d - c) * q.b; };
+  // Resting attitude and CG height above calm water
+  FS.waterPose = P => { if (P.floats.pose) return P.floats.pose; const m = P.m0 + P.payload + (P.fuel0[0] + P.fuel0[1]) * P.fuelKg, S = FS.floatStations(P); let h = P.floats.z - P.floats.depth * .5, th = 0; for (let k = 0; k < 400; k++) { let F = 0, M = 0; for (const q of S) { const d = q.z * Math.cos(th) - q.x * Math.sin(th) - h; if (d > 0) { const b = FS.floatSection(q, d, P.floats.dead) * q.dx * 1000; F += b; M += b * (q.x * Math.cos(th) + q.z * Math.sin(th)); } } h += (F - m) / m * .05; th += M / m * .02; } return P.floats.pose = { pitch: th, h }; };
   // Resting attitude and CG height on level ground
   FS.groundPose = P => { const [a, m] = P.gear, th = Math.atan2(m.p[2] - a.p[2], m.p[0] - a.p[0]) * (a.p[0] < 0 ? 1 : 1), W = (P.m0 + P.payload + (P.fuel0[0] + P.fuel0[1]) * P.fuelKg) * 9.80665, f = Math.abs(a.p[0]) / Math.abs(a.p[0] - m.p[0]), pitch = a.p[0] < 0 ? Math.atan2(m.p[2] - a.p[2], m.p[0] - a.p[0]) : 0; return { pitch, h: m.p[2] * Math.cos(pitch) - m.p[0] * Math.sin(pitch) - W * f / 2 / m.k * .87, th }; };
 })();

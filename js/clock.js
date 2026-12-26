@@ -1,0 +1,33 @@
+// The simulator's clock. Runs in step with the real world and shows Pacific time, or starts from a chosen hour and runs on from there. Shared with the multiplayer server.
+(function () {
+  const FMT = new Map(), OFF = new Map(), PT = 'America/Vancouver', DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], two = n => String(n).padStart(2, '0');
+  // Minutes ahead of UTC in a time zone. Asked of the browser once per zone and quarter hour, so daylight saving is right and frames stay cheap
+  function offset(zone, ms) {
+    const q = Math.floor(ms / 9e5), c = OFF.get(zone); if (c && c.q === q) return c.v; let v = -480;
+    try { let f = FMT.get(zone); if (!f) FMT.set(zone, f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' })); const t = q * 9e5, p = {}; for (const x of f.formatToParts(t)) p[x.type] = +x.value; v = Math.round((Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - t) / 6e4); } catch (e) { if (c) v = c.v; }
+    OFF.set(zone, { q, v }); return v;
+  }
+  const shift = (zone, ms) => ms + offset(zone, ms) * 6e4, hourOf = t => (t % 864e5 + 864e5) % 864e5 / 36e5;
+  // Which Canadian time zone a place is in. Borders are simplified; good enough to show a local time
+  function zone(lat, lon) {
+    if (lon < -141) return 'America/Anchorage'; if (lat >= 60) { if (lon < -136.5 + (69 - Math.min(lat, 69)) * 1.4 && lon < -124) return 'America/Whitehorse'; if (lon < -102) return 'America/Edmonton'; return lon < -85 ? 'America/Winnipeg' : 'America/Toronto'; }
+    const divide = lat > 53.8 ? -120 : -114.1 - (lat - 49) * 1.23; if (lon < divide) return lat > 55 && lon > -124 ? 'America/Dawson_Creek' : lat < 51.8 && lon > -116.9 ? 'America/Edmonton' : PT;
+    if (lon < -110) return 'America/Edmonton'; if (lon < -101.6) return 'America/Regina'; if (lon < -90) return 'America/Winnipeg';
+    if (lat > 46.5 && lat < 51.8 && lon > -59.5) return 'America/St_Johns'; if (lon > -57.3 && lat < 53) return 'America/St_Johns'; if (lat > 51.8 && lon > -67 && lon > -64.8 - (lat - 55) * .1) return 'America/Halifax'; if (lat < 48.1 && lon > -69 && (lat < 47.5 || lon > -66.5)) return 'America/Halifax'; return 'America/Toronto';
+  }
+  let live = true, base = 0, from = 0;
+  const now = () => C.now ? C.now() : Date.now();
+  const C = FS.Clock = {
+    now: null, // tests, or a client that follows the server's clock, can supply the current UTC milliseconds here
+    get live() { return live; },
+    // live: follow the real time. Otherwise start today at `hour` Pacific and let it run
+    set(o = {}) { const n = now(); live = o.live !== undefined ? !!o.live : o.hour === undefined ? live : false; if (live) return C; const h = Number.isFinite(o.hour) ? (o.hour % 24 + 24) % 24 : C.hour(), day = Math.floor(shift(PT, n) / 864e5) * 864e5, want = day + h * 36e5; let t = want - offset(PT, n) * 6e4; t = want - offset(PT, t) * 6e4; from = n; base = t; return C; },
+    ms() { return live ? now() : base + now() - from; },
+    hour() { return hourOf(shift(PT, C.ms())); },
+    // day of the year in Pacific time, 1 = 1 January
+    day() { const t = shift(PT, C.ms()); return Math.floor((t - Date.UTC(new Date(t).getUTCFullYear(), 0, 1)) / 864e5) + 1; },
+    label() { const t = new Date(shift(PT, C.ms())); return `${two(t.getUTCHours())}:${two(t.getUTCMinutes())} PT`; },
+    zone, offset,
+    local(lat, lon) { const z = zone(lat, lon), m = C.ms(), t = new Date(shift(z, m)); return { zone: z, hour: hourOf(+t), label: `${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`, weekday: DAYS[t.getUTCDay()], offset: offset(z, m) / 60 }; }
+  };
+})();
