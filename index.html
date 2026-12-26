@@ -54,14 +54,14 @@
     <label class="f" id="n-code" hidden>Room code<input id="n-room" maxlength="10" autocomplete="off" spellcheck="false"></label>
     <div class="row"><button id="n-go" class="main">Join</button></div>
     <p id="n-msg" role="status"></p>
-    <div class="voice"><h3>Voice chat</h3><p id="v-msg" class="note" role="status"></p><div class="row"><button id="v-on"></button></div><div id="v-opts" hidden><div class="bar" aria-hidden="true"><i id="v-lvl"></i></div><label class="f">When to send<select id="v-mode"><option value="ptt">Only while I hold a button</option><option value="open">Whenever I speak</option></select></label><label class="f">Who hears me<select id="v-who"><option value="room">Everyone in the room with voice on</option><option value="crew">Only my copilot, when I have one</option></select></label><label class="f">Voice volume<input id="v-vol" type="range" min="0" max="1.5" step=".05"></label></div></div>
+    <div class="voice"><h3>Voice chat</h3><p id="v-msg" class="note" role="status"></p><p id="v-ears" class="note"></p><div class="row"><button id="v-on"></button><button id="v-retry" hidden>Try the microphone again</button></div><div id="v-opts" hidden><div id="v-micw"><label class="f">Microphone<select id="v-mic"></select></label><div class="bar" aria-hidden="true"><i id="v-lvl"></i></div><p class="note">The bar should move when you speak.</p><div class="row"><button id="v-test">Hear yourself</button></div><p id="v-note" role="status"></p></div><label class="f">When to send<select id="v-mode"><option value="ptt">Only while I hold a button</option><option value="open">Whenever I speak</option></select></label><label class="f">Who hears me<select id="v-who"><option value="room">Everyone in the room with voice on</option><option value="crew">Only my copilot, when I have one</option></select></label><label class="f">Voice volume<input id="v-vol" type="range" min="0" max="1.5" step=".05"></label></div></div>
     <div id="n-lh" hidden><h3>Pilots here</h3><ul id="n-list" class="pilots"></ul><p id="n-empty" class="note">Nobody else yet. Share the link and your room code.</p></div>
   </div>
   <div class="pane" id="t-ctl" hidden>
     <div id="c-dev"></div>
     <div id="c-wiz" hidden><p id="w-step"></p><h3 id="w-text"></h3><div class="bar"><i id="w-bar"></i></div><div class="row"><button id="w-skip">I don't have this</button><button id="w-cancel">Cancel</button></div></div>
     <div id="c-main">
-      <div class="row"><button id="c-cal" class="main">Calibrate controls</button><button id="c-reset">Clear bindings</button></div>
+      <div class="row"><button id="c-auto" class="main">Auto-calibrate</button><button id="c-cal">Step by step</button><button id="c-reset">Clear bindings</button></div>
       <div id="c-axes"></div>
       <label class="f">Yoke sensitivity <output id="o-sens"></output><input id="c-sens" type="range" min=".4" max="1.4" step=".05"></label>
       <label class="f">Softness near centre <output id="o-expo"></output><input id="c-expo" type="range" min="0" max=".7" step=".05"></label>
