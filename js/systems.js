@@ -4,11 +4,23 @@
   // A runway end: {apt, id, n, e, elev, hdg, len} where n/e is the landing threshold
   FS.navSolve = function (ac, rw) {
     if (!rw) return null;
-    const h = rw.hdg * DEG, dn = ac.pos[0] - rw.n, de = ac.pos[1] - rw.e, along = -(dn * Math.cos(h) + de * Math.sin(h)), xte = -dn * Math.sin(h) + de * Math.cos(h); // along: distance still to threshold; xte: right of centreline
+    const h = rw.hdg * DEG; let dn = ac.pos[0] - rw.n, de = ac.pos[1] - rw.e;
+    // real map: beyond 40 km follow the great circle, blended in so the needles never jump
+    const G = FS.Geo; if (rw.apt && rw.apt.geo && G && G.frame) { const [la, lo] = G.ll(ac.pos[0], ac.pos[1]), a = rw.apt, c = Math.cos(a.lat * DEG) * 111320, s = rw.strip, hh = s.hdg * DEG, t = (rw.k ? 1 : -1) * rw.len / 2, q = G.path(la, lo, a.lat + (s.y + Math.cos(hh) * t) / 111320, a.lon + (s.x + Math.sin(hh) * t) / c), k = FS.smooth(40000, 60000, q.dist); if (k > 0) { const b = q.brg * DEG; dn = FS.lerp(dn, -Math.cos(b) * q.dist, k); de = FS.lerp(de, -Math.sin(b) * q.dist, k); } }
+    const along = -(dn * Math.cos(h) + de * Math.sin(h)), xte = -dn * Math.sin(h) + de * Math.cos(h); // along: distance still to threshold; xte: right of centreline
     const locD = along + rw.len + 300, loc = Math.atan2(xte, Math.max(locD, 1)) / DEG, gsD = along + 300, hgt = ac.pos[2] - 1.2 - rw.elev, gs = Math.atan2(hgt, Math.max(gsD, 1)) / DEG;
     const dist = Math.hypot(dn, de), brg = wrap360(Math.atan2(-de, -dn) / DEG);
     return { along, xte, loc, gs: gs - 3, dist, brg, locValid: locD > 0 && dist < 25 * NM && Math.abs(loc) < 35, gsValid: gsD > 0 && dist < 12 * NM && Math.abs(loc) < 10, crs: rw.hdg };
   };
+  FS.hasILS = rw => !!(rw && (rw.strip || rw.apt).ils);
+  // Airports worth drawing on a cockpit map: inside `reach` metres, most important first
+  FS.mapAirports = function (ac, reach, dest) {
+    const c = FS.mapAirports, [n, e] = ac.pos; if (c.k && c.k.reach === reach && c.k.dest === dest && c.k.src === FS.World.AIRPORTS.length && Math.abs(n - c.k.n) + Math.abs(e - c.k.e) < reach * .02) return c.k.L;
+    const L = []; for (const a of FS.World.AIRPORTS) if (Math.abs(a.n - n) < reach && Math.abs(a.e - e) < reach) L.push([a === dest ? 1e9 : (a.big ? 1e5 : a.kind === 'M' ? 5e4 : 0) + (a.sea ? -2e4 : 0) + a.len, a]);
+    L.sort((p, q) => q[0] - p[0]); c.k = { n, e, reach, dest, src: FS.World.AIRPORTS.length, L: L.slice(0, 40).map(x => x[1]) }; return c.k.L;
+  };
+  // true when a label box is free; remembers it
+  FS.labelRoom = (boxes, x, y, w, h) => { for (const b of boxes) if (Math.abs(b[0] - x) < (b[2] + w) / 2 && Math.abs(b[1] - y) < (b[3] + h) / 2) return false; boxes.push([x, y, w, h]); return true; };
   // Rudder assistance for flying without pedals. On the ground it holds the nose straight unless the pilot is steering; in the air it cancels propeller yaw.
   FS.rudderHelp = function (ac, rudder, roll, s) {
     const o = ac.out; if (!o.wow) { s.ref = null; return rudder + clamp(o.pYaw + o.beta * .8, -.6, .6); }

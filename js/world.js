@@ -31,16 +31,19 @@ function worldModule(FS) {
 
   const W = {
     N, CELL, HALF, AIRPORTS, TOWNS, ROADS, noise, fbm, rawHeight, H: null, cover: null,
-    height(n, e) { // bilinear, sea clamped to 0
+    STRIPS: AIRPORTS.slice(), height(n, e) { // bilinear, sea clamped to 0
+      if (W.map === 'canada') return FS.Geo.height(n, e);
       const x = clamp((e + HALF) / CELL, 0, N - 1.001), y = clamp((n + HALF) / CELL, 0, N - 1.001), i = x | 0, j = y | 0, fx = x - i, fy = y - j, H = W.H, k = j * N + i;
       const h = (H[k] * (1 - fx) + H[k + 1] * fx) * (1 - fy) + (H[k + N] * (1 - fx) + H[k + N + 1] * fx) * fy; return h > 0 ? h : 0;
     },
     normal(n, e) { const d = 20, dn = (W.height(n + d, e) - W.height(n - d, e)) / (2 * d), de = (W.height(n, e + d) - W.height(n, e - d)) / (2 * d), l = Math.hypot(dn, de, 1); return [-dn / l, -de / l, -1 / l]; },
-    coverAt(n, e, c) { const i = clamp(Math.round((e + HALF) / CELL), 0, N - 1), j = clamp(Math.round((n + HALF) / CELL), 0, N - 1); return W.cover[(j * N + i) * 4 + c] / 255; },
+    coverAt(n, e, c) { if (W.map === 'canada') return FS.Geo.cover(n, e, c); const i = clamp(Math.round((e + HALF) / CELL), 0, N - 1), j = clamp(Math.round((n + HALF) / CELL), 0, N - 1); return W.cover[(j * N + i) * 4 + c] / 255; },
     // position in runway frame: [along from centre, right of centreline]
     rwLocal(a, n, e) { const c = Math.cos(a.hdg * DEG), s = Math.sin(a.hdg * DEG), dn = n - a.n, de = e - a.e; return [dn * c + de * s, -dn * s + de * c]; },
     rwPoint(a, along, right) { const c = Math.cos(a.hdg * DEG), s = Math.sin(a.hdg * DEG); return [a.n + along * c - right * s, a.e + along * s + right * c]; },
+    wet(n, e) { return W.map === 'canada' ? FS.Geo.wetness(n, e) > .5 : W.height(n, e) <= .02; },
     surface(n, e) {
+      if (W.map === 'canada') return FS.Geo.surface(n, e);
       for (const a of AIRPORTS) {
         if (Math.abs(n - a.n) + Math.abs(e - a.e) > a.len * 1.6 + 900) continue; const [x, y] = W.rwLocal(a, n, e), hl = a.len / 2;
         if (Math.abs(y) < a.wid / 2 + 2 && Math.abs(x) < hl + 60) return 'paved';
@@ -54,7 +57,7 @@ function worldModule(FS) {
     },
     // Taxiway layout (mirrored in the terrain shader): parallel taxiway, stubs, apron
     taxi(a, x, y) { const hl = a.len / 2, ty = a.ty, tw = a.tw / 2; return Math.abs(y - ty) < tw && Math.abs(x) < hl || y > 0 && y < ty && (Math.abs(Math.abs(x) - hl + tw + 4) < tw || Math.abs(x) < tw) || Math.abs(x - a.ax) < a.al / 2 && y >= ty && y < ty + a.aw; },
-    ends() { return AIRPORTS.flatMap(a => [0, 1].map(k => { const p = W.rwPoint(a, (k ? 1 : -1) * a.len / 2, 0), hdg = (a.hdg + k * 180) % 360; return { apt: a, k, id: rwName(hdg), n: p[0], e: p[1], elev: a.elev, hdg, len: a.len, name: a.id + ' ' + rwName(hdg) }; })); }
+    ends() { if (W.map === 'canada') return FS.Geo.all.flatMap(a => a.ends); return AIRPORTS.flatMap(a => [0, 1].map(k => { const p = W.rwPoint(a, (k ? 1 : -1) * a.len / 2, 0), hdg = (a.hdg + k * 180) % 360; return { apt: a, strip: a, k, id: rwName(hdg), n: p[0], e: p[1], elev: a.elev, hdg, len: a.len, name: a.id + ' ' + rwName(hdg) }; })); }
   };
   const rwName = h => String(Math.round(h / 10) || 36).padStart(2, '0'); W.rwName = rwName;
 
@@ -76,6 +79,7 @@ function worldModule(FS) {
   defA('KSUM', 'Summit Ridge', 39200, -7400, 165, 1100, 23, false, null);
   defA('KBAY', 'Harrow Bay', 2100, -36300, 165, 1200, 23, false, [2200, 900, 700]);
 
+  W.STRIPS = AIRPORTS.slice(); for (const a of AIRPORTS) { a.strips = [a]; a.faces = []; a.surf = 0; a.lit = true; }
   function finishAirports() { for (const a of AIRPORTS) { let s = 0, c = 0; for (let t = -1; t <= 1; t += .1) { const p = W.rwPoint(a, t * a.len / 2, 40); s += Math.max(4, rawHeight(p[1], p[0])); c++; } a.elev = a.fixElev ?? Math.round(s / c * 10) / 10; } }
   function flatten(h, e, n, near = AIRPORTS) {
     for (const a of near) {

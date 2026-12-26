@@ -17,7 +17,7 @@
   <div class="ap" role="group" aria-label="Autopilot">
     <button data-ap="AP">Autopilot</button><button data-ap="HDG">HDG</button><button data-ap="NAV">NAV</button><button data-ap="APR">APR</button><button data-ap="ALT">ALT</button><span id="ap-spdw" hidden><button data-ap="SPD">SPD</button><label>Speed<input id="ap-spd" type="number" min="80" max="360" step="5"></label></span>
     <label>Heading<input id="ap-hdg" type="number" min="1" max="360" step="5"></label><label>Altitude<input id="ap-alt" type="number" min="0" max="41000" step="100"></label>
-    <label>Destination<select id="ap-nav"></select></label>
+    <label id="ap-navw">Destination<select id="ap-nav"></select></label><label id="ap-findw" hidden>Destination<input id="ap-find" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Code or name"></label>
   </div>
 </div>
 <div id="tags" aria-hidden="true"></div>
@@ -33,17 +33,21 @@
 
 <section id="debrief" hidden><h2 id="d-title"></h2><p id="d-text"></p><dl id="d-list"></dl><div class="row"><button id="d-go">Keep flying</button><button id="d-again" class="main">Fly again</button><button id="d-menu">Menu</button></div></section>
 
-<section id="map" hidden><div class="mapbox"><canvas id="mapc"></canvas><div class="mapbtn"><button id="m-in" aria-label="Zoom in">+</button><button id="m-out" aria-label="Zoom out">−</button><button id="m-me">Find me</button></div></div><div class="side"><h2>Map</h2><p>Drag to move, scroll to zoom. Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><div id="m-ph" hidden><h3>Pilots</h3><ul id="m-pilots" class="pilots"></ul></div><ul id="m-list"></ul><button id="m-close" class="main">Close map</button></div></section>
+<section id="map" hidden><div class="mapbox"><canvas id="mapc"></canvas><div class="mapbtn"><button id="m-in" aria-label="Zoom in">+</button><button id="m-out" aria-label="Zoom out">−</button><button id="m-me">Find me</button></div></div><div class="side"><h2>Map</h2><p>Drag to move, scroll to zoom. Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><div id="m-ph" hidden><h3>Pilots</h3><ul id="m-pilots" class="pilots"></ul></div><label class="f" id="m-findw">Find an airport<input id="m-find" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Name, town or code"></label><ul id="m-list"></ul><button id="m-close" class="main">Close map</button><p class="credit">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, OpenFreeMap, OpenMapTiles. Elevation from Terrain Tiles on AWS. Airports from OurAirports.</p></div></section>
 
 <main id="menu" hidden>
   <header><h1>Halden Flight Simulator</h1><p>Choose a plane, a place and the weather</p></header>
   <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Flight</button><button role="tab" data-tab="net">Multiplayer</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav>
   <div class="pane" id="t-fly">
     <fieldset><legend>Aircraft</legend><div class="planes" id="s-plane"></div><p id="s-pinfo" class="note"></p></fieldset>
-    <label class="f">Airport<select id="s-apt"></select></label>
+    <label class="f">Map<select id="s-map"><option value="canada">Canada, real world</option><option value="halden">Halden, made up, works offline</option></select></label>
+    <div id="s-findw"><label class="f">Airport<input id="s-find" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Name, town or code" role="combobox" aria-controls="s-found" aria-expanded="false" aria-autocomplete="list"></label><ul id="s-found" class="found" role="listbox" aria-label="Matching airports" hidden></ul></div>
+    <label class="f" id="s-aptw" hidden>Airport<select id="s-apt"></select></label>
     <fieldset><legend>Start</legend><div class="seg" id="s-start"><button data-v="runway">Runway</button><button data-v="ramp">Cold and dark</button><button data-v="final">Final approach</button><button data-v="air">In the air</button></div></fieldset>
     <p id="s-lock" class="note" hidden>Time, weather and wind are shared with your multiplayer room.</p>
+    <label class="c"><input type="checkbox" id="s-live">Real time (Pacific)</label>
     <label class="f">Time of day <output id="o-hour"></output><input id="s-hour" type="range" min="0" max="23.75" step=".25"></label>
+    <label class="f">Season<select id="s-season"><option value="real">Real, from today's date</option><option value="summer">Summer</option><option value="winter">Winter</option></select></label>
     <label class="f">Weather<select id="s-wx"><option value="clear">Clear</option><option value="few">Few clouds</option><option value="sct">Scattered clouds</option><option value="bkn">Broken clouds</option><option value="ovc">Overcast</option><option value="ifr">Low cloud and mist</option></select></label>
     <div class="two"><label class="f">Wind from <output id="o-wd"></output><input id="s-wd" type="range" min="0" max="350" step="10"></label><label class="f">Wind speed <output id="o-wk"></output><input id="s-wk" type="range" min="0" max="35"></label></div>
     <label class="f">Turbulence <output id="o-tb"></output><input id="s-tb" type="range" min="0" max="1" step=".1"></label>
@@ -85,9 +89,11 @@
     <label class="c"><input type="checkbox" id="g-yoke">Show the yoke in the cockpit</label>
     <label class="c"><input type="checkbox" id="g-shake">Turbulence and stall camera shake</label>
   </div>
-  <footer><button id="go" class="main big">Fly</button><button id="resume" hidden>Back to flight</button><span id="s-note"></span></footer>
+  <footer><button id="go" class="main big">Fly</button><button id="resume" hidden>Back to flight</button><span id="s-note"></span><p class="credit">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, OpenFreeMap, OpenMapTiles. Elevation from Terrain Tiles on AWS. Airports from OurAirports.</p></footer>
 </main>
-<div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p></div>
-<script src="js/math.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/fx.js"></script><script src="js/atc.js"></script><script src="js/people.js"></script><script src="js/radio.js"></script><script src="js/deck.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/voice.js"></script><script src="js/main.js"></script>
+<div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p><p id="l-sub" role="status"></p></div>
+<div id="credit">© OpenStreetMap contributors</div>
+<!-- Still to be added, in this order: airlines.js and fleet.js (after models.js); traffic.js, control.js, sim.js, sky.js, speech.js (after atc.js, radio.js and net.js); cabin.js, cabin-small.js, cabinlife.js, cabinwalk.js (after people.js and deck.js); seaplanes.js (after models.js); docks.js, wake.js (after fx.js); city.js (after render.js); gate.js (after people.js). main.js stays last. -->
+<script src="js/math.js"></script><script src="js/clock.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/mvt.js"></script><script src="js/stream.js"></script><script src="js/layout.js"></script><script src="js/canada.js"></script><script src="js/geo.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/apron.js"></script><script src="js/fx.js"></script><script src="js/atc.js"></script><script src="js/people.js"></script><script src="js/radio.js"></script><script src="js/deck.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/voice.js"></script><script src="js/bigmap.js"></script><script src="js/main.js"></script>
 </body>
 </html>
