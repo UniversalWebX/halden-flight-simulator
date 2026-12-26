@@ -18,13 +18,17 @@
     return steer + clamp(wrap180(s.ref - hdg) * (tw ? .10 : .12) - ac.w[2] * (tw ? 2.6 : 1.5), -.7, .7);
   };
   class Autopilot {
-    constructor(ac) { this.ac = ac; this.on = false; this.hdgBug = 0; this.altSel = 3000; this.vsSel = 0; this.lat = 'ROL'; this.vert = 'VS'; this.I = 0; this.nav = null; this.bankT = 0; this.gsCap = false; }
+    constructor(ac) { this.ac = ac; this.on = false; this.hdgBug = 0; this.altSel = 3000; this.pi = undefined; this.vsSel = 0; this.lat = 'ROL'; this.vert = 'VS'; this.I = 0; this.nav = null; this.bankT = 0; this.gsCap = false; this.athr = false; this.spdSel = 0; this.pitchT = 0; this.ti = 0; }
     engage() { const a = this.ac; this.on = true; this.I = a.euler[1]; this.bankT = 0; this.vsSel = Math.round(a.out.vs / FT * 60 / 100) * 100; this.lat = 'ROL'; this.vert = 'VS'; this.gsCap = false; }
     disengage() { this.on = false; }
     toggle() { this.on ? this.disengage() : this.engage(); }
     setLat(m) { this.lat = this.lat === m ? 'ROL' : m; if (m !== 'APR') this.gsCap = false; }
     setVert(m) { if (m === 'ALT') this.altSel = Math.round(this.ac.pos[2] / FT); this.vert = m; }
+    // autothrottle: holds the selected speed, with a floor just above the stall
+    speed(on) { const a = this.ac; this.athr = on; if (on) { if (!this.spdSel) this.spdSel = Math.round(a.out.ias); this.ti = a.ctl.thr; } }
+    throttle(dt) { if (!this.athr) return; const a = this.ac, P = a.P; if (a.crashed || a.out.wow && a.out.agl < 9 && a.out.gs < 40) { this.athr = false; return; } const e = Math.max(this.spdSel, P.v.app * (a.flap > 20 ? .95 : a.flap > 1 ? 1.03 : 1.3)) - a.out.ias, r = (a.out.ias - (this.pi ?? a.out.ias)) / Math.max(dt, .004); this.pi = a.out.ias; this.pr = (this.pr || 0) + (r - (this.pr || 0)) * Math.min(1, dt * 1.2); this.ti = clamp(this.ti + (e * .004 - this.pr * .030) * dt, 0, 1); const t = clamp(this.ti + e * .018 - this.pr * .10, 0, 1); a.ctl.thr += clamp(t - a.ctl.thr, -.22 * dt, .22 * dt); }
     update(dt) {
+      this.throttle(dt);
       if (!this.on) return; const a = this.ac, [ph, th, ps] = a.euler, c = a.ctl;
       if (a.crashed || Math.abs(ph) > 1.1 || Math.abs(th) > .7) { this.disengage(); this.tripped = true; return; }
       const nav = this.nav && FS.navSolve(a, this.nav), track = Math.atan2(a.vel[1], a.vel[0]) / DEG, hdg = ps / DEG;
@@ -41,7 +45,7 @@
       if (this.vert === 'ALT_') vT = clamp(err * 5, -P.apVS, P.apVS);
       if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, -1100 - P.apVS, 200); } }
       const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < P.v.app * .92 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * dt * Math.min(1, 65 / Math.max(a.out.V, 30)) * (P.liner ? (Math.abs(eVS) > 2.5 ? .12 : .5) : 1), -.25, .28);
-      const tT = clamp(this.I + eVS * (P.liner ? .022 : .012) * Math.min(1, 65 / Math.max(a.out.V, 30)), -.2, .24); c.ele = clamp((tT - th) * 3.6 - a.w[1] * (P.apD || 1.1), -.7, .7) * G; c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
+      const tT = clamp(this.I + eVS * (P.liner ? .022 : .012) * Math.min(1, 65 / Math.max(a.out.V, 30)), -.2, .24); this.pitchT = tT; c.ele = clamp((tT - th) * 3.6 - a.w[1] * (P.apD || 1.1), -.7, .7) * G; c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
       if (this.auto2) c.rud = clamp(a.out.beta * 3, -.5, .5);
     }
     get modes() { return this.on ? ['AP', this.lat === 'APR' ? (this.nav ? 'APR' : 'APR') : this.lat, this.gsCap ? 'GS' : this.vert === 'VS' ? 'VS' : 'ALT'] : ['', '', '']; }

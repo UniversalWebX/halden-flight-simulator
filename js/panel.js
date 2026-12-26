@@ -1,7 +1,7 @@
 // Instrument panel, drawn to a 2048x1024 canvas that is mapped onto the 3D panel.
 (function () {
   const { clamp, lerp, DEG, FT, wrap180, wrap360, table } = FS, F = '"Bahnschrift","DIN Alternate","Arial Narrow",Arial,sans-serif';
-  const PS = .75, cv = document.createElement('canvas'); cv.width = 2048 * PS; cv.height = 1024 * PS; const c = cv.getContext('2d', { alpha: false }), bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const b = bg.getContext('2d', { alpha: false }); c.scale(PS, PS); b.scale(PS, PS);
+  const PS = 1, cv = document.createElement('canvas'); cv.width = 2048 * PS; cv.height = 1024 * PS; const c = cv.getContext('2d', { alpha: false }), bg = document.createElement('canvas'); bg.width = cv.width; bg.height = cv.height; const b = bg.getContext('2d', { alpha: false }); c.scale(PS, PS); b.scale(PS, PS);
   const R = 104, CX = [261, 483, 705, 927], CY = [160, 384], W = '#f1efe6', ORG = '#ff9a2e', GRN = '#3fb950', YEL = '#e6c229', RED = '#e5342b', MAG = '#ff5ad9', CYA = '#5fe3ff';
   const pt = (x, y, r, a) => [x + Math.sin(a * DEG) * r, y - Math.cos(a * DEG) * r];
   const line = (g, x0, y0, x1, y1, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
@@ -14,6 +14,7 @@
   let P = FS.PLANES.c172; const A172 = v => table([0, 40, 60, 80, 100, 120, 140, 160, 200], [0, 28, 72, 118, 164, 207, 247, 284, 340], v), asiA = v => P.id === 'c172' ? A172(v) : 16 + clamp((v - P.asi[0]) / (P.asi[1] - P.asi[0]), -.04, 1.03) * 318, rpmA = v => -125 + clamp(v, 0, 3500) / 3500 * 250, vsiA = v => 270 + clamp(v, -2100, 2100) * .0785;
   const small = [[261, 640, 'FUEL GAL', 'L', 'R'], [445, 640, 'OIL', '°F', 'PSI'], [629, 640, 'EGT  FF', '°F', 'GPH']];
   function face() {
+    if (P.panel === 'deck') return FS.Deck.face(b, P);
     b.fillStyle = '#2a2c2f'; b.fillRect(0, 0, 2048, 1024); for (let i = 0; i < 26000; i++) { b.fillStyle = Math.random() < .5 ? 'rgba(255,255,255,.022)' : 'rgba(0,0,0,.05)'; b.fillRect(Math.random() * 2048, Math.random() * 1024, 2, 2); }
     b.strokeStyle = 'rgba(0,0,0,.45)'; b.lineWidth = 3; b.strokeRect(132, 34, 925, 482); b.strokeRect(1074, 34, 934, 482);
     if (P.panel === 'glass') { b.fillStyle = '#101113'; b.beginPath(); b.roundRect(136, 40, 916, 470, 16); b.fill(); } else {
@@ -57,7 +58,7 @@
     draw(s) { // s: {ac, ap, nav, navRw, sys, qnh, wxPr, dt, time, trail}
       const nv = s.nav, a = s.ac, o = a.out, [ph, th, ps] = a.euler, el = s.sys.battery, k = ind.first ? 1 : 1 - Math.exp(-s.dt * 7); ind.first = false; const hdg = wrap360(ps / DEG);
       ind.ias += (o.ias - ind.ias) * k; ind.vs += (o.vs / FT * 60 - ind.vs) * k * .35; const altI = a.pos[2] / FT + (s.set - s.qnh) * 1000 * .925; ind.alt += (altI - ind.alt) * k; ind.rpm += (a.rpm - ind.rpm) * k; ind.tc += (clamp(a.w[2] * Math.cos(ph) / DEG * 1 + a.w[0] / DEG * .12, -7, 7) - ind.tc) * k * .6; ind.ball += (clamp(Math.atan2(o.ay, Math.max(-a.acc[2], 3)) / DEG * -1, -14, 14) - ind.ball) * k * .5; s.ind = ind;
-      c.drawImage(bgi, 0, 0, 2048, 1024); let x = CX[0], y = CY[0]; if (P.panel === 'glass') pfd(s, a, o, ph, th, hdg, el); else { needle(x, y, asiA(Math.max(0, ind.ias)), R - 18, 7); hub(x, y);
+      c.drawImage(bgi, 0, 0, 2048, 1024); if (P.panel === 'deck') { FS.Deck.draw(c, s, P, map, this.range * 2, el); return; } let x = CX[0], y = CY[0]; if (P.panel === 'glass') pfd(s, a, o, ph, th, hdg, el); else { needle(x, y, asiA(Math.max(0, ind.ias)), R - 18, 7); hub(x, y);
       // attitude
       x = CX[1]; c.save(); c.beginPath(); c.arc(x, y, R - 4, 0, 7); c.clip(); c.translate(x, y); c.rotate(-ph); c.save(); const pp = 3.4, py = clamp(th / DEG, -40, 40) * pp; c.translate(0, py); c.fillStyle = '#2f7fc4'; c.fillRect(-200, -500, 400, 500); c.fillStyle = '#7a4a22'; c.fillRect(-200, 0, 400, 500); c.fillStyle = W; c.fillRect(-200, -1.5, 400, 3); for (let d = -30; d <= 30; d += 5) if (d) { const w = d % 10 ? 14 : 30; line(c, -w, -d * pp, w, -d * pp, 2.5, W); if (d % 10 === 0) { text(c, Math.abs(d), -w - 13, -d * pp, 13); text(c, Math.abs(d), w + 13, -d * pp, 13); } } c.restore(); c.strokeStyle = '#16181a'; c.lineWidth = 20; c.beginPath(); c.arc(0, 0, R - 12, 0, 7); c.stroke(); for (const d of [-90, -60, -30, -20, -10, 0, 10, 20, 30, 60, 90]) tick(c, 0, 0, R - 22, R - (d % 30 ? 12 : 5), d, d % 30 ? 2.5 : 4); c.restore();
       c.fillStyle = ORG; c.beginPath(); c.moveTo(x, y - R + 24); c.lineTo(x - 9, y - R + 42); c.lineTo(x + 9, y - R + 42); c.fill(); line(c, x - 56, y, x - 22, y, 6, ORG); line(c, x + 22, y, x + 56, y, 6, ORG); line(c, x - 22, y, x - 11, y + 11, 5, ORG); line(c, x + 22, y, x + 11, y + 11, 5, ORG); c.fillStyle = ORG; c.beginPath(); c.arc(x, y, 4.5, 0, 7); c.fill();

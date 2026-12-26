@@ -28,7 +28,7 @@ function voice(q, m, now) {
 }
 
 // Shared cockpit: h = host (owns the aircraft), g = guest, f = whoever is flying. Only the flying pilot's cockpit data is relayed.
-const OPS = ['flapsDown', 'flapsUp', 'parkBrake', 'landing', 'apToggle', 'apHdg', 'apNav', 'apApr', 'apAlt', 'navNext', 'gear', 'speedbrake'], crewMsg = c => ({ t: 'b', h: c.h.id, g: c.g.id, f: c.f.id }), mate = q => q.crew.h === q ? q.crew.g : q.crew.h;
+const OPS = ['flapsDown', 'flapsUp', 'parkBrake', 'landing', 'apToggle', 'apHdg', 'apNav', 'apApr', 'apAlt', 'navNext', 'gear', 'speedbrake', 'apSpd', 'spdUp', 'spdDn'], crewMsg = c => ({ t: 'b', h: c.h.id, g: c.g.id, f: c.f.id }), mate = q => q.crew.h === q ? q.crew.g : q.crew.h;
 const unlink = q => { const c = q.crew; if (!c) return; c.h.crew = c.g.crew = null; tell(c.h.room, { t: 'e', h: c.h.id, g: c.g.id }); };
 const cockpit = d => Array.isArray(d) && d.length >= 30 && d.length <= 60 && d.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) < 1e13);
 function crewIn(q, m, now) {
