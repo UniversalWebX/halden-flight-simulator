@@ -17,6 +17,14 @@ Everything is saved in the browser.
 Throttle fully forward, ease the yoke back at 55 knots, climb at 75. For landing, fly about 65 knots over the
 threshold with flaps, close the throttle and hold the nose up. `Esc` opens the menu, and **Controls** lists every key.
 
+## Multiplayer
+
+Open **Multiplayer** in the menu, pick a nickname and join the public room, or use a private code to share with friends.
+Up to 16 pilots fit in a room. Everyone in a room shares its weather and time. Aircraft pass through each other.
+
+The relay in `server/` needs only Node: `node server/server.js` runs it on port 8173, which the game uses when opened from
+`localhost`. It keeps no accounts and stores nothing.
+
 ## Files
 
 - `js/physics.js`: flight model, engine, landing gear, stall and spin behaviour
@@ -26,4 +34,6 @@ threshold with flaps, close the throttle and hold the nose up. `Esc` opens the m
 - `js/input.js`: yoke, pedals, keyboard, calibration
 - `js/panel.js`, `js/audio.js`, `js/main.js`: instruments, sound, main loop
 
-`node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
+- `js/net.js`, `server/`: multiplayer client and relay
+
+`node test/server.test.js` checks the multiplayer server. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
