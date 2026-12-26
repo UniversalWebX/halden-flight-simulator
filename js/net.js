@@ -17,9 +17,10 @@
     },
     disconnect(quiet) { N.want = null; clearTimeout(N.rt); clearInterval(N.timer); const w = N.ws; N.ws = null; if (w) { try { w.readyState === 1 && w.send('{"t":"z"}'); } catch (e) { } w.close(); } N.dropCrew(); N.players.clear(); N.state = 'off'; N.msg = ''; N.lost = false; if (!quiet) N.on('state'); },
     recv(m) {
-      if (m.t === 'i') { N.id = m.id; N.room = m.room; N.state = 'on'; N.msg = ''; N.off_ = Date.now() - m.now; N.players.clear(); m.p.forEach(N.add); N.crew = null; N.pairs = new Map(); (m.b || []).forEach(N.pair); clearInterval(N.timer); N.timer = setInterval(N.push, RATE); N.last = ''; N.on('welcome', { env: m.env, age: m.age, again: N.lost }); N.lost = false; N.on('state'); }
+      if (m.t === 'i') { N.id = m.id; N.room = m.room; N.state = 'on'; N.msg = ''; N.off_ = Date.now() - m.now; N.players.clear(); m.p.forEach(N.add); N.crew = null; N.pairs = new Map(); (m.b || []).forEach(N.pair); clearInterval(N.timer); N.timer = setInterval(N.push, RATE); N.last = ''; for (const q of m.p) if (N.players.get(q.id)) N.players.get(q.id).v = q.v; N.on('welcome', { env: m.env, age: m.age, again: N.lost }); N.lost = false; N.on('state'); }
       else if (m.t === 'x') { N.full = true; }
-      else if (m.t === 'j') { const had = N.players.has(m.id); if (had) N.players.get(m.id).p = m.p; N.add(m); if (!had) N.on('join', N.players.get(m.id)); N.on('state'); }
+      else if (m.t === 'v') N.on('voice', m); else if (m.t === 'vb') N.on('voicebusy'); else if (m.t === 'y') { const p = N.players.get(m.id); if (p) p.v = m.on; N.on('state'); }
+      else if (m.t === 'j') { const had = N.players.has(m.id); if (had) N.players.get(m.id).p = m.p; else setTimeout(() => N.on('state'), 0); N.add(m); if (!had) N.on('join', N.players.get(m.id)); N.on('state'); }
       else if (m.t === 'l') { const p = N.players.get(m.id); N.players.delete(m.id); if (p) N.on('leave', p); N.on('state'); }
       else if (m.t === 'q') N.on('ask', m); else if (m.t === 'n') N.on('refused', { ...m, p: N.players.get(m.id) }); else if (m.t === 'o') N.on('op', m.a);
       else if (m.t === 'b') N.pair(m); else if (m.t === 'e') { N.pairs.delete(m.h); if (N.crew && N.crew.h === m.h) { const c = N.crew; N.crew = null; N.on('crew', { ended: c }); } N.on('state'); }
@@ -35,7 +36,7 @@
     sendCockpit(d) { if (N.crew && N.crew.f === N.id && N.ws && N.ws.bufferedAmount < 16384) N.tx({ t: 'c', d }); },
     // cockpit data at playback time: [older, newer, blend]
     cockpit() { const b = N.cbuf; if (!b.length) return null; const T = performance.now() - N.coff - 110; let i = b.length - 1; while (i > 0 && b[i][0] > T) i--; const A = b[i], B = b[i + 1] || A; return [A, B, B === A ? 0 : clamp((T - A[0]) / Math.max(1, B[0] - A[0]), 0, 1), B === A ? clamp((T - A[0]) / 1000, 0, .5) : 0]; },
-    add(m) { const o = N.players.get(m.id); N.players.set(m.id, { id: m.id, n: String(m.n), c: m.c | 0, p: m.p, buf: o ? o.buf : [], prop: 0, cur: null }); },
+    add(m) { const o = N.players.get(m.id); N.players.set(m.id, { id: m.id, n: String(m.n), c: m.c | 0, p: m.p, buf: o ? o.buf : [], prop: 0, cur: null, v: m.v ? 1 : 0 }); },
     push() { const w = N.ws; if (!w || w.readyState !== 1 || w.bufferedAmount > 8192 || !N.getState) return; const s = N.getState(); if (!s) return; const j = JSON.stringify({ t: 's', d: s }), now = Date.now(); if (j === N.last && now - N.lastT < 2000) return; N.last = j; N.lastT = now; w.send(j); },
     // state of every other pilot at the playback time
     sample(dt) {

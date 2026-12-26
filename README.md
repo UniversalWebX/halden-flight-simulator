@@ -28,6 +28,9 @@ Up to 16 pilots fit in a room. Everyone in a room shares its weather and time. A
 the controls runs the flight on their own computer, so flying never feels delayed. The other pilot can still work the flaps,
 lights and autopilot.
 
+**Voice chat** is off until you turn it on in the Multiplayer tab. Hold `R` (or a yoke button) to talk, or choose an open mic.
+Audio passes through the server and is never recorded, and pilots never see each other's internet address.
+
 The relay in `server/` needs only Node: `node server/server.js` runs it on port 8173, which the game uses when opened from
 `localhost`. It keeps no accounts and stores nothing.
 
@@ -41,6 +44,6 @@ The relay in `server/` needs only Node: `node server/server.js` runs it on port 
 - `js/input.js`: yoke, pedals, keyboard, calibration
 - `js/panel.js`, `js/audio.js`, `js/main.js`: instruments, sound, main loop
 
-- `js/net.js`, `server/`: multiplayer client and relay
+- `js/net.js`, `js/voice.js`, `server/`: multiplayer, voice chat and relay
 
 `node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks every aircraft against published figures. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.

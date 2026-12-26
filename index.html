@@ -22,6 +22,7 @@
 </div>
 <div id="tags" aria-hidden="true"></div>
 <div id="chip" hidden></div>
+<div id="mic" role="status" hidden></div>
 <div id="crew" hidden><span id="crew-t"></span><button id="crew-s"></button><button id="crew-x">Leave</button></div>
 <div id="ask" role="alertdialog" aria-labelledby="ask-t" hidden><p id="ask-t"></p><div class="row"><button id="ask-y" class="main">Accept (Enter)</button><button id="ask-n">Decline</button></div></div>
 <div id="toast" role="status"></div>
@@ -53,6 +54,7 @@
     <label class="f" id="n-code" hidden>Room code<input id="n-room" maxlength="10" autocomplete="off" spellcheck="false"></label>
     <div class="row"><button id="n-go" class="main">Join</button></div>
     <p id="n-msg" role="status"></p>
+    <div class="voice"><h3>Voice chat</h3><p id="v-msg" class="note" role="status"></p><div class="row"><button id="v-on"></button></div><div id="v-opts" hidden><div class="bar" aria-hidden="true"><i id="v-lvl"></i></div><label class="f">When to send<select id="v-mode"><option value="ptt">Only while I hold a button</option><option value="open">Whenever I speak</option></select></label><label class="f">Who hears me<select id="v-who"><option value="room">Everyone in the room with voice on</option><option value="crew">Only my copilot, when I have one</option></select></label><label class="f">Voice volume<input id="v-vol" type="range" min="0" max="1.5" step=".05"></label></div></div>
     <div id="n-lh" hidden><h3>Pilots here</h3><ul id="n-list" class="pilots"></ul><p id="n-empty" class="note">Nobody else yet. Share the link and your room code.</p></div>
   </div>
   <div class="pane" id="t-ctl" hidden>
@@ -80,6 +82,6 @@
   <footer><button id="go" class="main big">Fly</button><button id="resume" hidden>Back to flight</button><span id="s-note"></span></footer>
 </main>
 <div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p></div>
-<script src="js/math.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/main.js"></script>
+<script src="js/math.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/voice.js"></script><script src="js/main.js"></script>
 </body>
 </html>

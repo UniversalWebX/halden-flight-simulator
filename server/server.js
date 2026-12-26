@@ -14,9 +14,18 @@ function findRoom(code) { // private rooms by code; public pilots fill numbered 
   if (code) { const r = rooms.get('P:' + code); return r || make('P:' + code, code); }
   for (let i = 1; ; i++) { const k = 'O:' + i, r = rooms.get(k); if (!r) return make(k, i === 1 ? 'Public' : 'Public ' + i); if (r.p.size < ROOM_MAX) return r; }
 }
-const make = (key, label) => { const r = { key, label, p: new Map(), env: null, born: 0 }; rooms.set(key, r); return r; };
+const make = (key, label) => { const r = { key, label, talk: new Map(), p: new Map(), env: null, born: 0 }; rooms.set(key, r); return r; };
 const tell = (r, o, not) => { const f = JSON.stringify(o); for (const q of r.p.values()) if (q !== not) q.w.send(f); };
-const pub = q => ({ id: q.id, n: q.n, c: q.c, p: q.p });
+const pub = q => ({ id: q.id, n: q.n, c: q.c, p: q.p, v: q.vo ? 1 : 0 });
+
+// Voice: relayed live, never stored. Only pilots who switched voice on receive it, and at most four can talk at once.
+const B64 = /^[A-Za-z0-9+/]{1,400}={0,2}$/, TALKERS = 4;
+function voice(q, m, now) {
+  if (m.t === 'y') { q.vo = !!m.on; return tell(q.room, { t: 'y', id: q.id, on: q.vo ? 1 : 0 }, q); }
+  if (!q.vo || !Array.isArray(m.a) || m.a.length > 4 || !m.a.every(x => typeof x === 'string' && B64.test(x))) return;
+  const T = q.room.talk; for (const [id, t] of T) if (now - t > 500) T.delete(id); if (!T.has(q.id) && T.size >= TALKERS) { if (now - (q.busyAt || 0) > 1500) { q.busyAt = now; q.w.send({ t: 'vb' }); } return; } m.e ? T.delete(q.id) : T.set(q.id, now);
+  const priv = m.c && q.crew, f = JSON.stringify({ t: 'v', id: q.id, c: priv ? 1 : 0, a: m.a, e: m.e ? 1 : 0 }); if (priv) { const o = mate(q); if (o.vo) o.w.send(f); } else for (const o of q.room.p.values()) if (o !== q && o.vo) o.w.send(f);
+}
 
 // Shared cockpit: h = host (owns the aircraft), g = guest, f = whoever is flying. Only the flying pilot's cockpit data is relayed.
 const OPS = ['flapsDown', 'flapsUp', 'parkBrake', 'landing', 'apToggle', 'apHdg', 'apNav', 'apApr', 'apAlt', 'navNext', 'gear', 'speedbrake'], crewMsg = c => ({ t: 'b', h: c.h.id, g: c.g.id, f: c.f.id }), mate = q => q.crew.h === q ? q.crew.g : q.crew.h;
@@ -42,9 +51,9 @@ function leave(q) { conns--; const c = (ips.get(q.ip) || 1) - 1; c ? ips.set(q.i
 const srv = http.createServer((q, s) => { const ok = q.method === 'GET' && ['/', '/status'].includes(q.url.split('?')[0]); let n = 0; for (const r of rooms.values()) n += r.p.size; let open = 0; for (const [k, r] of rooms) if (k[0] === 'O') open += r.p.size; s.writeHead(ok ? 200 : 404, { 'content-type': 'application/json', 'access-control-allow-origin': '*', 'cache-control': 'no-store' }); s.end(ok ? JSON.stringify({ ok: true, pilots: n, public: open }) : '{}'); });
 srv.on('upgrade', (req, sock) => {
   sock.on('error', () => { }); const ip = String(req.headers['x-forwarded-for'] || sock.remoteAddress).split(',')[0].trim().slice(0, 64); if (req.url.split('?')[0] !== '/ws' || conns >= CONN_MAX || (ips.get(ip) || 0) >= IP_MAX) return sock.end('HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n');
-  const w = ws.accept(req, sock); if (!w) return; conns++; ips.set(ip, (ips.get(ip) || 0) + 1); const q = { id: nextId++, w, ip, room: null, s: null, at: 0, sent: 0, tok: 70, tt: Date.now() }; const greet = setTimeout(() => { if (!q.room) w.close(1008, 'no hello'); }, 10000);
+  const w = ws.accept(req, sock); if (!w) return; conns++; ips.set(ip, (ips.get(ip) || 0) + 1); const q = { id: nextId++, w, ip, room: null, s: null, at: 0, sent: 0, tok: 90, tt: Date.now() }; const greet = setTimeout(() => { if (!q.room) w.close(1008, 'no hello'); }, 10000);
   w.onclose = () => { clearTimeout(greet); all.delete(q); leave(q); }; all.add(q);
-  w.onmessage = txt => { const now = Date.now(); q.tok = Math.min(70, q.tok + (now - q.tt) * .05); q.tt = now; if (--q.tok < 0) return w.close(1008, 'too fast'); let m; try { m = JSON.parse(txt); } catch { return w.close(1007, 'bad json'); } if (!m || typeof m !== 'object') return; if (m.t === 'z') return w.close(1000, 'bye'); if (m.t === 'h') join(q, m); else if (m.t === 's' && q.room) { const d = cleanState(m.d); if (d) { q.s = d; q.at = now; } } else if (m.t === 'p' && q.room && PLANES.includes(m.p) && m.p !== q.p) { q.p = m.p; tell(q.room, { t: 'j', ...pub(q) }, q); } else if (q.room && 'qakcou'.includes(m.t)) crewIn(q, m, now); };
+  w.onmessage = txt => { const now = Date.now(); q.tok = Math.min(90, q.tok + (now - q.tt) * .075); q.tt = now; if (--q.tok < 0) return w.close(1008, 'too fast'); let m; try { m = JSON.parse(txt); } catch { return w.close(1007, 'bad json'); } if (!m || typeof m !== 'object') return; if (m.t === 'z') return w.close(1000, 'bye'); if (m.t === 'h') join(q, m); else if (m.t === 's' && q.room) { const d = cleanState(m.d); if (d) { q.s = d; q.at = now; } } else if (m.t === 'p' && q.room && PLANES.includes(m.p) && m.p !== q.p) { q.p = m.p; tell(q.room, { t: 'j', ...pub(q) }, q); } else if (q.room && (m.t === 'v' || m.t === 'y')) voice(q, m, now); else if (q.room && 'qakcou'.includes(m.t)) crewIn(q, m, now); };
 });
 const all = new Set(); // every open connection
 setInterval(() => { for (const r of rooms.values()) { if (r.p.size < 2) continue; const L = []; for (const q of r.p.values()) if (q.s && q.at > q.sent) L.push(q); if (!L.length) continue; const str = new Map(L.map(q => [q.id, JSON.stringify([q.id, q.at, ...q.s])])); for (const q of L) q.sent = q.at; for (const to of r.p.values()) { const parts = []; for (const [id, s] of str) if (id !== to.id) parts.push(s); if (parts.length) to.w.send('{"t":"w","p":[' + parts.join() + ']}'); } } }, TICK);
