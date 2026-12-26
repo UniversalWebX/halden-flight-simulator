@@ -9,6 +9,14 @@
     const dist = Math.hypot(dn, de), brg = wrap360(Math.atan2(-de, -dn) / DEG);
     return { along, xte, loc, gs: gs - 3, dist, brg, locValid: locD > 0 && dist < 25 * NM && Math.abs(loc) < 35, gsValid: gsD > 0 && dist < 12 * NM && Math.abs(loc) < 10, crs: rw.hdg };
   };
+  // Rudder assistance for flying without pedals. On the ground it holds the nose straight unless the pilot is steering; in the air it cancels propeller yaw.
+  FS.rudderHelp = function (ac, rudder, roll, s) {
+    const o = ac.out; if (!o.wow) { s.ref = null; return rudder + clamp(o.pYaw + o.beta * .8, -.6, .6); }
+    const steer = rudder + roll * .85 * (1 - FS.smooth(18, 32, o.gs)), hdg = ac.euler[2] / DEG;
+    if (s.ref == null) s.ref = o.gs > 15 ? Math.atan2(ac.vel[1], ac.vel[0]) / DEG : hdg; // after touchdown, straighten along the direction of travel
+    if (Math.abs(steer) > .06 || o.gs < .5) { s.ref = hdg; return steer; }
+    return steer + clamp(wrap180(s.ref - hdg) * .12 - ac.w[2] * 1.5, -.7, .7);
+  };
   class Autopilot {
     constructor(ac) { this.ac = ac; this.on = false; this.hdgBug = 0; this.altSel = 3000; this.vsSel = 0; this.lat = 'ROL'; this.vert = 'VS'; this.I = 0; this.nav = null; this.bankT = 0; this.gsCap = false; }
     engage() { const a = this.ac; this.on = true; this.I = a.euler[1]; this.bankT = 0; this.vsSel = Math.round(a.out.vs / FT * 60 / 100) * 100; this.lat = 'ROL'; this.vert = 'VS'; this.gsCap = false; }

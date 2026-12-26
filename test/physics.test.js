@@ -87,6 +87,15 @@ parts.autopilot = () => {
   }
 };
 
+parts.steering = () => { // rudder help on the ground, no pilot input unless stated
+  const go = (wd, wk, secs, thr, input = () => [0, 0], o = {}) => { const a = mk({ n: 0, e: 0, h: 1.17, hdg: 0, V: 0, ctl: { thr: 0, trim: .1 }, ...o }); a.wind = { dir: wd, kt: wk, turb: 0 }; const s = {}; for (let t = 0; t < secs && !(thr === 1 && a.out.ias > 57); t += 1 / 240) { a.ctl.thr = Math.min(thr, t / 2); const [r, y] = input(t); a.ctl.rud = clamp(FS.rudderHelp(a, r, y, s), -1, 1); a.ctl.ail = y; a.step(1 / 240); } return a; };
+  for (const [wd, wk] of [[0, 0], [90, 10], [270, 10], [270, 15]]) { const a = go(wd, wk, 40, 1); chk(`Takeoff drift, wind ${wd}/${wk}`, Math.abs(a.pos[1]), 0, 4, 'm'); chk('  speed reached', a.out.ias, 57, 60, 'kt'); }
+  const H = a => FS.wrap180(a.euler[2] / DEG);
+  chk('Taxi: right pedal turns right', H(go(0, 0, 9, .3, t => [t > 7 ? .5 : 0, 0])), 15, 170, 'deg'); chk('Taxi: yoke left turns left', -H(go(0, 0, 9, .3, t => [0, t > 7 ? -.5 : 0])), 12, 170, 'deg');
+  { const a = go(0, 0, 9, .3, t => [t > 7 && t < 8 ? .4 : 0, 0]), b = go(0, 0, 12, .3, t => [t > 7 && t < 8 ? .4 : 0, 0]); chk('Holds new heading after a turn', Math.abs(FS.wrap180(H(a) - H(b))), 0, 4, 'deg'); }
+  { const a = mk({ n: 0, e: 0, h: 1.3, hdg: 6, V: 0, ctl: {} }); a.vel = [28, 0, .3]; const s = {}; for (let i = 0; i < 240 * 6; i++) { a.ctl.rud = clamp(FS.rudderHelp(a, 0, 0, s), -1, 1); a.step(1 / 240); } chk('Crabbed touchdown straightens', Math.abs(H(a)), 0, 4, 'deg'); chk('  stays upright', a.crashed ? 1 : 0, 0, 0, ''); chk('  sideways drift', Math.abs(a.pos[1]), 0, 12, 'm'); }
+};
+
 // Parts are independent: with no argument each runs in its own process, a few at a time.
 const want = process.argv[2];
 if (want) { parts[want](); process.exitCode = bad ? 1 : 0; }
