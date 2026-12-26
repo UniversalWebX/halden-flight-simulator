@@ -88,7 +88,7 @@
       if (jet) {
         const go = fuel && c.mix > .12; if (!this.running && go && this.n1 > .16 && (c.starter || this.n1 > .22)) this.running = true; if (this.running && !go) this.running = false;
         const nt = this.running ? .3 + .7 * Math.pow(clamp(c.thr, 0, 1), .8) : c.starter && c.battery ? .2 : Math.min(.12, V / 900); this.n1 += clamp((nt - this.n1) * (this.running ? 1.6 : .5), -.16, .04 + .16 * this.n1) * dt; this.rpm = this.n1 * E.rpm;
-        const M_ = V / Math.sqrt(401.9 * atm.T); T = this.running ? E.T * Math.pow(rho / 1.225, .75) * (1 - .32 * M_) * (.035 + .965 * Math.pow(clamp((this.n1 - .3) / .7, 0, 1), 1.7)) : 0; this.mach = M_;
+        const M_ = V / Math.sqrt(401.9 * atm.T); T = this.running ? E.T * Math.pow(rho / 1.225, .75) * (1 - .75 * M_ + .4 * M_ * M_) * (.035 + .965 * Math.pow(clamp((this.n1 - .3) / .7, 0, 1), 1.7)) : 0; this.mach = M_;
       }
       const T0 = E.T0, Qf = T0 * (.055 + .065 * this.rpm / E.rpm) * (this.rpm > 1 ? 1 : 0);
       let Qe = this.running ? T0 * (mapf * atm.pr * Math.sqrt(288.15 / atm.T) - .06) / .94 * mixF * (c.mags === 3 ? 1 : .955) * (this.rpm < 400 ? 1.6 : 1) * smooth(1.148, 1.0556, this.rpm / E.rpm) : 0;
