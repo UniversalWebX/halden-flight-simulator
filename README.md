@@ -53,6 +53,7 @@ for pushback, fuel and boarding. Press `F2` when stopped to get out and walk aro
 - `js/atc.js`, `js/radio.js`: air traffic control and its screen
 - `js/people.js`: pilots, ground crew and ramp vehicles
 - `js/deck.js`: Boeing and Airbus flight decks
+- `js/fx.js`: explosions, fire, smoke, wreckage and splashes
 - `js/net.js`, `js/voice.js`, `server/`: multiplayer, voice chat and relay
 
 `node test/atc.test.js` checks the controllers. `node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks every aircraft against published figures. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
