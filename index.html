@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Halden Flight Simulator</title>
 <link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317191b'/%3E%3Cpath d='M16 4l2 9 11 5v3l-11-2-1 6 3 2v2l-4-1-4 1v-2l3-2-1-6-11 2v-3l11-5z' fill='%23ffb22e'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="view" aria-label="Flight view"></canvas>
@@ -19,23 +20,39 @@
     <label>Destination<select id="ap-nav"></select></label>
   </div>
 </div>
+<div id="tags" aria-hidden="true"></div>
+<div id="chip" hidden></div>
+<div id="crew" hidden><span id="crew-t"></span><button id="crew-s"></button><button id="crew-x">Leave</button></div>
+<div id="ask" role="alertdialog" aria-labelledby="ask-t" hidden><p id="ask-t"></p><div class="row"><button id="ask-y" class="main">Accept (Enter)</button><button id="ask-n">Decline</button></div></div>
 <div id="toast" role="status"></div>
 <div id="paused" hidden>Paused. Press Space to continue.</div>
 
 <section id="debrief" hidden><h2 id="d-title"></h2><p id="d-text"></p><dl id="d-list"></dl><div class="row"><button id="d-go">Keep flying</button><button id="d-again" class="main">Fly again</button><button id="d-menu">Menu</button></div></section>
 
-<section id="map" hidden><canvas id="mapc" width="1024" height="1024"></canvas><div class="side"><h2>Map</h2><p>Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><ul id="m-list"></ul><button id="m-close" class="main">Close map</button></div></section>
+<section id="map" hidden><div class="mapbox"><canvas id="mapc"></canvas><div class="mapbtn"><button id="m-in" aria-label="Zoom in">+</button><button id="m-out" aria-label="Zoom out">−</button><button id="m-me">Find me</button></div></div><div class="side"><h2>Map</h2><p>Drag to move, scroll to zoom. Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><div id="m-ph" hidden><h3>Pilots</h3><ul id="m-pilots" class="pilots"></ul></div><ul id="m-list"></ul><button id="m-close" class="main">Close map</button></div></section>
 
 <main id="menu" hidden>
   <header><h1>Halden Flight Simulator</h1><p>Cessna 172S Skyhawk</p></header>
-  <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Flight</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav>
+  <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Flight</button><button role="tab" data-tab="net">Multiplayer</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav>
   <div class="pane" id="t-fly">
     <label class="f">Airport<select id="s-apt"></select></label>
     <fieldset><legend>Start</legend><div class="seg" id="s-start"><button data-v="runway">Runway</button><button data-v="ramp">Cold and dark</button><button data-v="final">Final approach</button><button data-v="air">In the air</button></div></fieldset>
+    <p id="s-lock" class="note" hidden>Time, weather and wind are shared with your multiplayer room.</p>
     <label class="f">Time of day <output id="o-hour"></output><input id="s-hour" type="range" min="0" max="23.75" step=".25"></label>
     <label class="f">Weather<select id="s-wx"><option value="clear">Clear</option><option value="few">Few clouds</option><option value="sct">Scattered clouds</option><option value="bkn">Broken clouds</option><option value="ovc">Overcast</option><option value="ifr">Low cloud and mist</option></select></label>
     <div class="two"><label class="f">Wind from <output id="o-wd"></output><input id="s-wd" type="range" min="0" max="350" step="10"></label><label class="f">Wind speed <output id="o-wk"></output><input id="s-wk" type="range" min="0" max="35"></label></div>
     <label class="f">Turbulence <output id="o-tb"></output><input id="s-tb" type="range" min="0" max="1" step=".1"></label>
+  </div>
+  <div class="pane" id="t-net" hidden>
+    <p class="note">Fly with other people and see each other in the sky. Use a nickname: everyone in the room can see it.</p>
+    <p class="note"><b>Fly with</b> puts your own plane beside theirs. <b>Copilot</b> asks to sit in their right seat, where you can both use the controls.</p>
+    <label class="f">Pilot name<input id="n-name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+    <label class="f">Aircraft colour<select id="n-col"></select></label>
+    <fieldset><legend>Room</legend><label class="c"><input type="radio" name="n-kind" id="n-pub">Public, anyone can join</label><label class="c"><input type="radio" name="n-kind" id="n-priv">Private, with a code</label></fieldset>
+    <label class="f" id="n-code" hidden>Room code<input id="n-room" maxlength="10" autocomplete="off" spellcheck="false"></label>
+    <div class="row"><button id="n-go" class="main">Join</button></div>
+    <p id="n-msg" role="status"></p>
+    <div id="n-lh" hidden><h3>Pilots here</h3><ul id="n-list" class="pilots"></ul><p id="n-empty" class="note">Nobody else yet. Share the link and your room code.</p></div>
   </div>
   <div class="pane" id="t-ctl" hidden>
     <div id="c-dev"></div>
@@ -62,6 +79,6 @@
   <footer><button id="go" class="main big">Fly</button><button id="resume" hidden>Back to flight</button><span id="s-note"></span></footer>
 </main>
 <div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p></div>
-<script src="js/math.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script>
+<script src="js/math.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/render.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/main.js"></script>
 </body>
 </html>
