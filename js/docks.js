@@ -10,7 +10,7 @@
   const laneD = (a, x, y) => { const s = P2(a), h = s.hdg * DEG, dn = y - s.y, de = x - s.x, al = dn * Math.cos(h) + de * Math.sin(h), ac = -dn * Math.sin(h) + de * Math.cos(h); return Math.hypot(Math.max(0, Math.abs(al) - s.len / 2), ac); };
   const levelOf = a => { const s = P2(a), h = s.hdg * DEG, L = []; for (let t = -.4; t <= .41; t += .1) L.push(hAt(a, s.x + Math.sin(h) * t * s.len, s.y + Math.cos(h) * t * s.len)); L.sort((p, q) => p - q); return L[4]; };
   const floatW = P => P && P.floats && (P.floats.y || P.floats.track) || 1.5; // half the distance between the floats
-  const cgH = P => FS.waterPose ? FS.waterPose(P) : { h: P.floats && P.floats.h || FS.groundPose(P).h, pitch: 0 };
+  const cgH = P => P.floats && FS.waterPose ? FS.waterPose(P) : { h: FS.groundPose(P).h, pitch: 0 };
 
   // --- choosing the spot: scan the shoreline around the base, walk out to flat water, check the lane stays clear
   function shore(a, lvl, size) {
