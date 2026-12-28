@@ -119,7 +119,7 @@
     vne: 156, vno: 126, g: [5.7, -2.9], ap: false,
     v: { r: 57, climb: 78, app: 65, final: 74, cruise: 100, thrFinal: 0.329, thrCruise: 0.738, flapFinal: 1, flapLand: 2, flapTO: 1, trimTO: .12, trimFinal: 0.045, trimCruise: 0.001, pitchCruise: 0.03, pitchFinal: -0.004 },
     asi: [30, 180], arcs: { white: [39, 91], green: [52, 126] }, placard: 'VNE 156  VNO 126  VA 110  VY 78  FLAPS 15/35/50: 104/91/80', reg: 'C-FBVR',
-    eye: [-.28, .68, -1.25], cockpit: 'side', panel: 'round', wing: 'high'
+    eye: [-.28, .60, -.45], cockpit: 'side', panel: 'round', wing: 'high'
   });
   const F6 = { y: 1.95, bow: 4.95, step: -.50, stern: -4.75, z: 2.70, beam: 1.24, depth: .98, dead: .42, rise: .110, rud: .28, sink: 3.6 };
   const DHC6 = mk({
@@ -133,7 +133,7 @@
     vne: 170, vno: 160, g: [4.8, -2.2], apG: 1786, apVS: 1000, apBank: 24, ap: true,
     v: { r: 72, climb: 95, app: 78, final: 90, cruise: 140, thrFinal: 0.18, thrCruise: 0.879, flapFinal: 1, flapLand: 3, flapTO: 1, trimTO: .12, trimFinal: 0.116, trimCruise: 0.004, pitchCruise: 0.019, pitchFinal: 0.005 },
     asi: [40, 220], arcs: { white: [56, 95], green: [74, 170] }, placard: 'VMO 170  VMC 64  VY 95  FLAPS 10/20/37: 103/95/85', reg: 'C-FOTR',
-    eye: [-.28, .55, -4.10], cockpit: 'side', panel: 'glass', wing: 'high', near: 9
+    eye: [-.28, .60, -2.95], cockpit: 'side', panel: 'glass', wing: 'high', near: 9
   });
   FS.PLANES = { c172: C172, cub: CUB, sr22: SR22, extra: EXTRA, cj1: CJ, b738: B738, b744: B744, a320: A320, a388: A388, c172f: C172F, dhc2: DHC2, dhc6: DHC6 };
   // Shape of a float at distance x from the centre of gravity: keel depth, beam, and how fast the keel drops going forward

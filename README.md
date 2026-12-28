@@ -84,3 +84,11 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
   `js/canada.js` and `data/apt/` contain data derived from it. Tiles by [OpenFreeMap](https://openfreemap.org), schema by [OpenMapTiles](https://openmaptiles.org).
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/).
 - Airports from [OurAirports](https://ourairports.com/data/), public domain.
+
+## Radio and air traffic control
+
+- Hold ` (above Tab) or the on-screen button and speak, or press Tab for a menu. A program works out what you asked for; the controllers answer by voice.
+- Controllers and airline traffic are shared: in a room they run on the server, so everybody hears the same calls and is sequenced together. Alone, the same code runs in your browser.
+- COM 1 tunes each airport's own frequencies (ATIS, Ground, Tower, Arrival). COM 2 is for other pilots: one shared channel, plus a private one for every player's plane.
+- Cockpit controls work with the mouse: point to see a name, then click, scroll or drag. Shift-click or right-click goes the other way.
+- Optional: set `GROQ_API_KEY` on the server to add speech recognition in browsers without it (such as Firefox) and more human controller voices. The key stays on the server.

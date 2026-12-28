@@ -1,0 +1,23 @@
+// Optional help for the radio: turns recorded speech into text, and controllers' words into a human voice, using Groq.
+// Off unless the server has a GROQ_API_KEY setting. The key never leaves the server. Recordings and words are passed on, never stored or logged.
+const BASE = process.env.GROQ_BASE || 'https://api.groq.com/openai/v1', KEY = () => process.env.GROQ_API_KEY || '', SITES = (process.env.SITES || 'https://halden-flight-simulator.onrender.com').split(','), VOICES = ['austin', 'daniel', 'troy', 'hannah', 'diana', 'autumn'], TYPES = { webm: 'webm', ogg: 'ogg', mp4: 'm4a', wav: 'wav', mpeg: 'mp3' };
+const ips = new Map(), cache = new Map(); let rest = { hear: 0, say: 0 }, bytes = 0;
+const from = o => !!o && (SITES.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
+// at most 10 requests a minute and 80 a day from one address
+const allow = ip => { const now = Date.now(); let r = ips.get(ip); if (!r) { if (ips.size > 5000) ips.clear(); ips.set(ip, r = { m: 0, mt: now, d: 0, dt: now }); } if (now - r.mt > 60000) { r.m = 0; r.mt = now; } if (now - r.dt > 864e5) { r.d = 0; r.dt = now; } if (r.m >= 10 || r.d >= 80) return false; r.m++; r.d++; return true; };
+const body = (q, max) => new Promise((yes, no) => { const L = []; let n = 0; q.on('data', b => { n += b.length; if (n > max) { no(new Error('big')); q.destroy(); } else L.push(b); }); q.on('end', () => yes(Buffer.concat(L))); q.on('error', no); });
+exports.on = () => !!KEY();
+exports.handle = async function (q, s, ip) { // true when the request was for us
+  const path = q.url.split('?')[0]; if (path !== '/hear' && path !== '/say') return false; const o = q.headers.origin, H = { 'cache-control': 'no-store', vary: 'origin', ...(from(o) ? { 'access-control-allow-origin': o, 'access-control-allow-headers': 'content-type', 'access-control-allow-methods': 'POST' } : {}) }, end = (c, j) => { if (!s.headersSent) { s.writeHead(c, { ...H, 'content-type': 'application/json' }); s.end(JSON.stringify(j)); } return true; };
+  if (q.method === 'OPTIONS') { s.writeHead(204, H); s.end(); return true; } if (q.method !== 'POST' || !from(o)) return end(403, { error: 'not allowed' }); if (!KEY()) return end(503, { error: 'off' }); const kind = path.slice(1); if (Date.now() < rest[kind]) return end(503, { error: 'resting' }); if (!allow(ip)) return end(429, { error: 'slow down' });
+  const call = async (url, init) => { const r = await fetch(BASE + url, { ...init, method: 'POST', headers: { ...init.headers, authorization: 'Bearer ' + KEY() }, signal: AbortSignal.timeout(15000) }); if (r.status === 429) rest[kind] = Date.now() + Math.min(36e5, Math.max(5, +r.headers.get('retry-after') || 60) * 1000); if (!r.ok) { console.log('speech: ' + kind + ' failed with ' + r.status); throw new Error('upstream'); } return r; };
+  try {
+    if (kind === 'hear') {
+      const t = Object.keys(TYPES).find(k => String(q.headers['content-type']).includes(k)), b = await body(q, 600000); if (!t || b.length < 800) return end(400, { error: 'no sound' }); const f = new FormData(); f.append('file', new Blob([b], { type: 'audio/' + t }), 'radio.' + TYPES[t]); f.append('model', 'whisper-large-v3-turbo'); f.append('language', 'en'); f.append('temperature', '0'); f.append('response_format', 'json');
+      f.append('prompt', 'Air traffic control radio in Canada. Request taxi. Holding short runway 08 right, ready for departure. Request pushback, gate 26. Inbound for landing, ILS runway 26 left. Going around. Clear of the runway. Alpha Bravo Charlie Delta Echo Foxtrot, niner, WestJet, Porter, Jazz, Flair, Air Transat.'); const r = await (await call('/audio/transcriptions', { body: f })).json(); return end(200, { text: String(r.text || '').slice(0, 200) });
+    }
+    const m = JSON.parse((await body(q, 2000)).toString()), text = String(m.text || '').normalize('NFKC').replace(/[^\p{L}\p{N} .,'?!\-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 200), voice = VOICES.includes(m.voice) ? m.voice : VOICES[0]; if (!text) return end(400, { error: 'no words' });
+    const k = voice + '|' + text; let w = cache.get(k); if (!w) { w = Buffer.from(await (await call('/audio/speech', { headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: 'canopylabs/orpheus-v1-english', input: text, voice, response_format: 'wav' }) })).arrayBuffer()); cache.set(k, w); bytes += w.length; while (bytes > 12e6) { const [a, b] = cache.entries().next().value; cache.delete(a); bytes -= b.length; } }
+    s.writeHead(200, { ...H, 'content-type': 'audio/wav', 'content-length': w.length }); s.end(w); return true;
+  } catch (e) { return e.message === 'big' ? (q.destroyed || end(413, { error: 'too long' }), true) : end(502, { error: 'unavailable' }); }
+};

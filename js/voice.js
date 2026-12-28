@@ -25,7 +25,7 @@
     stop() { clearInterval(V.timer); V.closeMic(); V.on = false; V.announce(); for (const p of V.who.values()) p.close(); V.who.clear(); if (V.ctx) V.ctx.close(); V.ctx = V.out = null; V.cap = false; V.change(); },
     announce() { if (Net.state === 'on') Net.tx({ t: 'y', on: V.on ? 1 : 0 }); },
     ears: () => [...Net.players.values()].filter(p => p.v).length,
-    talk(on) { if (on === V.talking) return; if (on) { if (V.mode === 'ptt' && !V.ears()) V.say('Nobody here can hear you yet: they need to turn voice chat on too'); } else V.flush(true); V.talking = on; V.change(); },
+    talk(on) { if (on === V.talking) return; if (on) { if (V.mode === 'ptt' && FS.Comms && FS.Comms.com2 && FS.Comms.com2 !== Net.id && Net.players.get(FS.Comms.com2) && !Net.players.get(FS.Comms.com2).v) V.say(Net.players.get(FS.Comms.com2).n + ' has voice chat off, so they cannot hear you'); else if (V.mode === 'ptt' && !V.ears()) V.say('Nobody here can hear you yet: they need to turn voice chat on too'); } else V.flush(true); V.talking = on; V.change(); },
     flush(end) { const a = V.pack || []; V.pack = []; if ((a.length || end) && Net.state === 'on') Net.tx({ t: 'v', c: V.crewOnly && Net.crew ? 1 : 0, a, e: end ? 1 : 0 }); },
     frame(x) {
       if (!V.mic || !V.enc) return; let s = 0, pk = 0; for (let i = 0; i < x.length; i++) { s += x[i] * x[i]; pk = Math.max(pk, Math.abs(x[i])); } const rms = Math.sqrt(s / x.length), open = V.stream.getAudioTracks()[0].enabled; V.level = Math.max(rms, V.level * .85); V.max = Math.max(V.max || 0, pk); if (pk > .0015) V.heardMic = true;
@@ -49,7 +49,7 @@
       p.dec.configure({ codec: 'opus', sampleRate: RATE, numberOfChannels: 1 }); p.close = () => { try { p.dec.close(); } catch (e) { } g.disconnect(); }; V.who.set(id, p); return p;
     },
     play(p, s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); p.dec.decode(new EncodedAudioChunk({ type: 'key', timestamp: p.ts, data: u })); p.ts += 20000; },
-    recv(m) { if (!V.on || V.muted.has(m.id) || !Array.isArray(m.a)) return; try { const p = V.speaker(m.id, m.c); p.last = performance.now(); if (m.e) { if (p.live) { p.live = false; V.change(); } } else if (!p.live) { p.live = true; V.change(); } if (p.dec.decodeQueueSize > 30) return; for (const s of m.a) V.play(p, s); } catch (e) { const p = V.who.get(m.id); if (p) { p.close(); V.who.delete(m.id); } } },
+    recv(m) { if (FS.Comms) FS.Comms.voice(m); if (!V.on || V.muted.has(m.id) || !Array.isArray(m.a)) return; try { const p = V.speaker(m.id, m.c); p.last = performance.now(); if (m.e) { if (p.live) { p.live = false; V.change(); } } else if (!p.live) { p.live = true; V.change(); } if (p.dec.decodeQueueSize > 30) return; for (const s of m.a) V.play(p, s); } catch (e) { const p = V.who.get(m.id); if (p) { p.close(); V.who.delete(m.id); } } },
     forget(id) { const p = V.who.get(id); if (p) { p.close(); V.who.delete(id); } V.muted.delete(id); },
     mute(id) { V.muted.has(id) ? V.muted.delete(id) : V.muted.add(id); const p = V.who.get(id); if (p) p.live = false; V.change(); }
   };

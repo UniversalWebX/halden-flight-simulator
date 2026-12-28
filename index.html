@@ -24,8 +24,10 @@
 <div id="chip" hidden></div>
 <div id="mic" role="status" hidden></div>
 <div id="rlog" aria-live="polite"></div>
+<div id="tip" role="tooltip" hidden></div>
+<div id="coms" hidden><button id="com-a" title="Swap to the standby frequency"></button><button id="com-b" title="Choose who you talk to" hidden></button></div>
 <div id="hint" role="status" hidden></div>
-<section id="radio" hidden aria-label="Radio and services"><header><h2>Radio and services</h2><button id="r-close">Close (Tab)</button></header><div id="r-menu"></div><form id="r-type"><label>Or say it in your own words<input id="r-text" maxlength="120" autocomplete="off" placeholder="Request landing at Southmark"></label><button type="submit">Send</button><button type="button" id="r-mic">Speak</button></form><p class="note">Speak uses your browser's own speech service.</p></section>
+<section id="radio" hidden aria-label="Radio and services"><header><h2>Radio and services</h2><button id="r-close">Close (Tab)</button></header><div id="r-menu"></div><form id="r-type"><label>Or say it in your own words<input id="r-text" maxlength="120" autocomplete="off" placeholder="Request landing at Southmark"></label><button type="submit">Send</button></form><p class="note">Or hold ` (the key above Tab) and speak. Chrome and Edge send your voice to their own speech service while you hold it.</p></section>
 <div id="crew" hidden><span id="crew-t"></span><button id="crew-s"></button><button id="crew-x">Leave</button></div>
 <div id="ask" role="alertdialog" aria-labelledby="ask-t" hidden><p id="ask-t"></p><div class="row"><button id="ask-y" class="main">Accept (Enter)</button><button id="ask-n">Decline</button></div></div>
 <div id="toast" role="status"></div>
@@ -85,6 +87,10 @@
     <label class="f">Field of view <output id="o-fov"></output><input id="g-fov" type="range" min="45" max="85"></label>
     <label class="c"><input type="checkbox" id="g-atc">Air traffic control</label>
     <label class="f">Controller voice volume<input id="g-atcv" type="range" min="0" max="1" step=".05"></label>
+    <label class="c"><input type="checkbox" id="g-tune">Tune COM 1 for me when a controller hands me over</label>
+    <label class="c"><input type="checkbox" id="g-ai">Airline traffic</label>
+    <label class="c"><input type="checkbox" id="g-guide">Green lights along my taxi route</label>
+    <label class="c"><input type="checkbox" id="g-click">Use the mouse on cockpit controls</label>
     <label class="c"><input type="checkbox" id="g-crash">Crashes end the flight</label>
     <label class="c"><input type="checkbox" id="g-yoke">Show the yoke in the cockpit</label>
     <label class="c"><input type="checkbox" id="g-shake">Turbulence and stall camera shake</label>
@@ -93,7 +99,6 @@
 </main>
 <div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p><p id="l-sub" role="status"></p></div>
 <div id="credit">© OpenStreetMap contributors</div>
-<!-- Still to be added, in this order: airlines.js and fleet.js (after models.js); traffic.js, control.js, sim.js, sky.js, speech.js (after atc.js, radio.js and net.js); cabin.js, cabin-small.js, cabinlife.js, cabinwalk.js (after people.js and deck.js); seaplanes.js (after models.js); docks.js, wake.js (after fx.js); city.js (after render.js); gate.js (after people.js). main.js stays last. -->
-<script src="js/math.js"></script><script src="js/clock.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/mvt.js"></script><script src="js/stream.js"></script><script src="js/layout.js"></script><script src="js/canada.js"></script><script src="js/geo.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/cabin-small.js"></script><script src="js/render.js"></script><script src="js/airlines.js"></script><script src="js/fleet.js"></script><script src="js/apron.js"></script><script src="js/fx.js"></script><script src="js/atc.js"></script><script src="js/gate.js"></script><script src="js/people.js"></script><script src="js/radio.js"></script><script src="js/deck.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/voice.js"></script><script src="js/bigmap.js"></script><script src="js/main.js"></script>
+<script src="js/math.js"></script><script src="js/clock.js"></script><script src="js/planes.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/world.js"></script><script src="js/mvt.js"></script><script src="js/stream.js"></script><script src="js/layout.js"></script><script src="js/canada.js"></script><script src="js/geo.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/cabin-small.js"></script><script src="js/render.js"></script><script src="js/airlines.js"></script><script src="js/fleet.js"></script><script src="js/apron.js"></script><script src="js/fx.js"></script><script src="js/atc.js"></script><script src="js/gate.js"></script><script src="js/people.js"></script><script src="js/traffic.js"></script><script src="js/control.js"></script><script src="js/sim.js"></script><script src="js/radio.js"></script><script src="js/deck.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/sky.js"></script><script src="js/comms.js"></script><script src="js/speech.js"></script><script src="js/cockpit.js"></script><script src="js/voice.js"></script><script src="js/bigmap.js"></script><script src="js/main.js"></script>
 </body>
 </html>
