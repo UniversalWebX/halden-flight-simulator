@@ -19,7 +19,7 @@
     recv(m) {
       if (m.t === 'i') { N.id = m.id; N.slot = m.s | 0; N.tuned = 0; N.room = m.room; N.sky = m.v >= 2 && !!m.sky; N.state = 'on'; N.msg = ''; N.off_ = Date.now() - m.now; N.players.clear(); m.p.forEach(N.add); N.crew = null; N.pairs = new Map(); (m.b || []).forEach(N.pair); clearInterval(N.timer); N.timer = setInterval(N.push, RATE); N.last = ''; for (const q of m.p) if (N.players.get(q.id)) N.players.get(q.id).v = q.v; N.on('welcome', { env: m.env, age: m.age, again: N.lost }); N.lost = false; N.on('state'); }
       else if (m.t === 'x') { N.full = true; }
-      else if (m.t === 'g' || m.t === 'r' || m.t === 'f') { if (FS.Sky) FS.Sky.recv(m); }
+      else if (m.t === 'pk') N.on('aboard', m.d); else if (m.t === 'g' || m.t === 'r' || m.t === 'f') { if (FS.Sky) FS.Sky.recv(m); }
       else if (m.t === 'v') N.on('voice', m); else if (m.t === 'vb') N.on('voicebusy'); else if (m.t === 'y') { const p = N.players.get(m.id); if (p) { const was = p.v; p.v = m.on; if (m.on && !was) N.on('voiceon', p); } N.on('state'); }
       else if (m.t === 'j') { const had = N.players.has(m.id); if (had) Object.assign(N.players.get(m.id), { p: m.p, a: m.a || '' }); else setTimeout(() => N.on('state'), 0); N.add(m); if (!had) N.on('join', N.players.get(m.id)); N.on('state'); }
       else if (m.t === 'l') { const p = N.players.get(m.id); N.players.delete(m.id); if (N.tuned === m.id) N.tuned = 0; if (p) N.on('leave', p); N.on('state'); }

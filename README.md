@@ -92,3 +92,10 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 - COM 1 tunes each airport's own frequencies (ATIS, Ground, Tower, Arrival). COM 2 is for other pilots: one shared channel, plus a private one for every player's plane.
 - Cockpit controls work with the mouse: point to see a name, then click, scroll or drag. Shift-click or right-click goes the other way.
 - Optional: set `GROQ_API_KEY` on the server to add speech recognition in browsers without it (such as Firefox) and more human controller voices. The key stays on the server.
+
+## Inside the aircraft and on the water
+
+- Airliners have full cabins: seats, bins, galleys, lavatories, and stairs on the 747 and A380. Press F2 to get up and walk around, even in flight with the autopilot on. E uses what you look at.
+- Passengers board at the gate, and flight attendants do the safety demo, checks and trolley service.
+- Seaplanes: Beaver, Twin Otter and Cessna 172 on floats, with 451 water bases, docks, mooring, spray and wakes.
+- Real city buildings from OpenStreetMap near the aircraft.
