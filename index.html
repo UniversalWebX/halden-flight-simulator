@@ -102,6 +102,7 @@
   </div>
   <div class="pane" id="t-set" hidden>
     <label class="f">Graphics quality<select id="g-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+    <label class="c"><input type="checkbox" id="g-pace">Keep it smooth: lower the resolution a little when the computer falls behind</label>
     <label class="f">Sound volume <output id="o-vol"></output><input id="g-vol" type="range" min="0" max="1" step=".05"></label>
     <label class="f">Field of view <output id="o-fov"></output><input id="g-fov" type="range" min="45" max="85"></label>
     <label class="f">Seat height <output id="o-seat"></output><input id="g-seat" type="range" min="0" max=".22" step=".01"></label>
@@ -118,6 +119,7 @@
     <label class="c"><input type="checkbox" id="g-solid">Collide with other aircraft and buildings</label>
     <label class="c"><input type="checkbox" id="g-yoke">Show the yoke in the cockpit</label>
     <label class="c"><input type="checkbox" id="g-hands">Show my hands on the controls</label>
+    <label class="c"><input type="checkbox" id="g-guard">Stall and tail-strike protection: pulling back too hard no longer wrecks the takeoff</label>
     <label class="c"><input type="checkbox" id="g-sea">Easy seaplanes: automatic takeoff attitude, level wings and gentle landings</label>
     <label class="c"><input type="checkbox" id="g-shake">Turbulence and stall camera shake</label>
   </div>

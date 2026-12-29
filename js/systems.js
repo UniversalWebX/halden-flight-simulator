@@ -39,6 +39,13 @@
   // Easy seaplanes. The stick asks for an attitude instead of moving the elevator directly: let go and it holds what it has, wings level.
   // On the water it finds the right nose height for each part of the takeoff run, softens fast turns, and rounds out the landing by itself.
   // ac: aircraft, v: { pitch, roll, rudder } from the player (-1..1). Call each frame after the controls are set. s: memory between frames
+  // Holds the pilot back from pulling into a stall, or scraping the tail on the runway. Takes the stick input, gives back what the elevator gets
+  FS.guard = function (ac, ele) {
+    const P = ac.P, V = ac.out.ias || 0, al = ac.out.alpha || 0, q = ac.w[1], G = P.guard = P.guard || { tail: FS.tailAngle(P), wing: P.aSt * .86 }; if (V < 12 || Math.abs(ac.euler[0]) > 1.35) return ele;
+    const low = ac.out.agl - (P.near || 3) < 9 && ac.euler[0] < .5, top = low ? Math.min(G.tail, V < P.v.r * .93 ? .015 + FS.groundPose(P).pitch * (P.gear[0].p[0] < 0 ? 0 : 1) : G.tail) : 9, a = G.wing - (P.aStF || 0) * (ac.flap || 0); let lim = (a - al) * 7 - q * 1.6; if (low && V < P.v.r * 1.5) lim = Math.min(lim, (top - ac.euler[1]) * 5 - q * 2.2);
+    return Math.min(ele, Math.max(lim, -.35)); };
+  // the nose-up angle at which the tail meets the runway, a little under
+  FS.tailAngle = P => { const m = P.gear[1].p, t = (P.hull || []).filter(h => h[3] === 'tail').map(h => Math.atan2(m[2] - h[2], m[0] - h[0])); return clamp(Math.min(...t, .30) * .8, .10, .24); };
   FS.seaHelp = function (ac, v, dt, s) {
     const P = ac.P, c = ac.ctl, o = ac.out; if (!P.floats || ac.crashed) return; const [bank, th] = ac.euler, V = P.v, q = ac.w[1], hh = o.agl - P.floats.z, onW = ac.onWater, step = ac.water ? ac.water.step : 0; dt = Math.min(dt, .1);
     if (s.ac !== ac || s.t === undefined || ac.t < s.t || ac.t - s.t > .5) { s.ac = ac; s.tp = th; s.I = 0; } s.t = ac.t;

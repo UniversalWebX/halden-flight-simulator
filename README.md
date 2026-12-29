@@ -43,8 +43,9 @@ threshold with flaps, close the throttle and hold the nose up. `Esc` opens the m
 
 ## Flight plans and the flight computer
 
-Every flight starts with a filed plan. Press Fly, choose where to go (or let the game pick), and read the paperwork: airline,
-aircraft, tower, distance, passengers, crew, fuel, departure and arrival times. The server works out the course around restricted
+Every flight starts with a filed plan. Press Fly and pick a destination: click an airport on the map, type a name, or take one of
+the ideas. The rest (airline, tower, distance, passengers, crew, fuel, departure and arrival times) is worked out, the route is
+drawn on the map, and "All the details" shows the paperwork. The server works out the course around restricted
 airspace and the aircraft it knows about; if it does not answer, your own computer does the same sums. Choosing another
 destination on the map files a new course from where you are. F4 shows the plan.
 
@@ -93,6 +94,7 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 - `js/planes.js`: the numbers that make each aircraft fly differently
 - `js/types.js`: one line per generated aircraft, and the code that turns it into a flight model
 - `js/airframes.js`: builds the 3D models of those aircraft
+- `js/shapes.js`: traced outlines (fuselage, wing, tail, canopy, engines, markings) for about 80 of them, which `airframes.js` builds from
 - `js/trims.js`: their throttle and trim settings, made by `node tools/trim.js`. Run it after changing `types.js` or the physics
 - `js/physics.js`: flight model, engine, landing gear, stall and spin behaviour
 - `js/flightplan.js`: flight plans, courses and the flight computer; `js/dispatch.js`: the page that files them
