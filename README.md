@@ -155,6 +155,16 @@ Nobody can cross while it is being thrown about, and below 300 ft the A380 has t
 A land aircraft that meets the water slowly, level and with its wheels up floats for about a minute, fills and goes down nose
 first. Too hard, too fast, a wing low or wheels down and it breaks up. `js/rescue.js` and the ditching part of `js/physics.js`.
 
+## Missiles, missions and fighters
+
+Military aircraft have missions on the Career page and in the radio menu (Tab): patrol, unknown aircraft, target practice, ground
+strike, air combat and protecting a tanker. F6 picks a target, F7 fires, F8 drops flares; stop on the ground to load more.
+Missiles steer by proportional navigation. They only lock on to mission targets, never on other players or civil traffic.
+
+Every airspace violation adds up and slowly fades. Too many, or one flight through restricted airspace, brings two fighters from
+the nearest air base. They name a field: turn towards it and land, or take over with 0 and the computer does it. Keep flying away
+and you get one last warning, then a missile. `js/combat.js` holds the rules, `test/combat.test.js` checks them.
+
 ## Weather
 
 "Real weather" reads current conditions for the aircraft's position from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, no key needed): cloud, base, visibility, wind, gusts, pressure, rain, snow, thunder and snow on the ground. Pilots and controllers use the same reading. If the service does not answer, the game uses a few clouds and the wind from the menu.
