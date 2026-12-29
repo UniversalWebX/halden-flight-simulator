@@ -1,5 +1,5 @@
 // Performance and handling checks for every aircraft.  Run: node test/planes.test.js [id]
-require('../js/math.js'); require('../js/planes.js'); require('../js/trims.js'); require('../js/types.js'); require('../js/physics.js'); require('../js/systems.js'); const Lab = require('../tools/trim.js');
+require('../js/math.js'); require('../js/planes.js'); require('../js/trims.js'); require('../js/shapes.js'); require('../js/types.js'); require('../js/physics.js'); require('../js/systems.js'); const Lab = require('../tools/trim.js');
 const { KT, FT, DEG, clamp } = FS, flat = { height: () => 0, normal: () => [0, 0, -1], surface: () => 'paved' }; let bad = 0;
 const chk = (n, v, lo, hi, u) => { const ok = v >= lo && v <= hi; if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${n.padEnd(34)} ${v.toFixed(1).padStart(8)} ${u.padEnd(5)} [${lo}..${hi}]`); };
 // published figures: level speed (KTAS) at sea level, climb (fpm), stall clean/landing (KCAS), takeoff roll (ft)
