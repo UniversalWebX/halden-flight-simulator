@@ -99,3 +99,7 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 - Passengers board at the gate, and flight attendants do the safety demo, checks and trolley service.
 - Seaplanes: Beaver, Twin Otter and Cessna 172 on floats, with 451 water bases, docks, mooring, spray and wakes.
 - Real city buildings from OpenStreetMap near the aircraft.
+
+## Weather
+
+"Real weather" reads current conditions for the aircraft's position from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, no key needed): cloud, base, visibility, wind, gusts, pressure, rain, snow, thunder and snow on the ground. Pilots and controllers use the same reading. If the service does not answer, the game uses a few clouds and the wind from the menu.
