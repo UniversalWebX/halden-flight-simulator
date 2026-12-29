@@ -165,6 +165,13 @@ Every airspace violation adds up and slowly fades. Too many, or one flight throu
 the nearest air base. They name a field: turn towards it and land, or take over with 0 and the computer does it. Keep flying away
 and you get one last warning, then a missile. `js/combat.js` holds the rules, `test/combat.test.js` checks them.
 
+## Accounts and saved flights
+
+The career, settings and the flight you are in the middle of are saved in the browser. After a reload the menu offers to continue:
+the aircraft is put back in the air, paused, and the server works out a new course from there. With an account (Career page) the
+same save follows you to other computers. Accounts need lasting storage on the server and are off without it: set `DATABASE_URL`
+(PostgreSQL, with `npm install` as the build command) or `ACCOUNT_DIR` (a folder on a disk). See `server/accounts.js`.
+
 ## Weather
 
 "Real weather" reads current conditions for the aircraft's position from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, no key needed): cloud, base, visibility, wind, gusts, pressure, rain, snow, thunder and snow on the ground. Pilots and controllers use the same reading. If the service does not answer, the game uses a few clouds and the wind from the menu.
