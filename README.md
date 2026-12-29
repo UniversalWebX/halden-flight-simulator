@@ -12,7 +12,18 @@ A flight simulator that runs in Chrome, Edge or Firefox. Nothing to install: ope
 **Real time (Pacific)** keeps the clock in step with Pacific time. On the Canada map the sun is where it really is at your
 location, and the season follows today's date unless you choose summer or winter.
 
-Aircraft: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boeing 737-800 and 747-400, Airbus A320neo and A380.
+There are 145 aircraft. Twelve have a hand-made model: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boeing 737-800 and 747-400, Airbus A320neo and A380, and three seaplanes. The other 133 are built from their published size, weight, power and speeds:
+
+- **Boeing**: 717, 727, 737-200, 737 MAX, 737-900, 757, 767, 777-200, 777-300, 777X, 787-8, 787-9, 787-10, 747-8, 707
+- **Airbus**: A220, A300, A310, A319, A321, A330, A330neo, A340-300, A340-600, A350, A350-1000, Beluga
+- **Other airliners**: MD-11, DC-10, TriStar, MD-80, E175, E190, CRJ900, BAe 146, Tu-154, F100, Concorde
+- **Transports and bombers**: C-17, C-5, An-124, KC-135, KC-46, P-8, E-3, B-52, Tu-160, B-1, B-2
+- **Fighters and jets**: F-16, F-15, F-15EX, F/A-18, F-22, F-35, F-14, F-4, F-5, F-104, F-86, F-117, F-106, A-10, Harrier, A-4, A-6, Typhoon, Rafale, Gripen, Mirage, Tornado, MiG-15, MiG-21, MiG-29, MiG-31, Su-27, Su-57, Su-25, J-20, SR-71, U-2, T-38, Hawk, L-39, T-33, Me 262
+- **Business jets**: G650, Global, Learjet, Phenom, Citation X, Falcon, HondaJet
+- **Propeller aircraft**: C152, C182, PA-28, DA40, Bonanza, Caravan, PC-12, TBM, Baron, DA42, King Air, DC-3, ATR 72, Dash 8, C-130, A400M, P-3, Tu-95, E-2
+- **Warbirds**: P-51, P-47, P-38, P-40, Corsair, Hellcat, Spitfire, Hurricane, Bf 109, Fw 190, Zero, Yak-3, Mosquito, B-17, B-24, B-25, B-29, Lancaster, Texan, Texan II, Tucano
+
+They fly to those figures and have working cockpits, but no walkable cabin yet. There are no helicopters.
 
 ## Yoke setup
 
@@ -70,6 +81,9 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 - `js/terminal.js`: terminal hall and hangars
 - `js/airspace.js`: zones, restricted areas and rules
 - `js/planes.js`: the numbers that make each aircraft fly differently
+- `js/types.js`: one line per generated aircraft, and the code that turns it into a flight model
+- `js/airframes.js`: builds the 3D models of those aircraft
+- `js/trims.js`: their throttle and trim settings, made by `node tools/trim.js`. Run it after changing `types.js` or the physics
 - `js/physics.js`: flight model, engine, landing gear, stall and spin behaviour
 - `js/systems.js`: ILS navigation and autopilot
 - `js/world.js`: the Halden map: terrain, airports, towns, roads
@@ -88,7 +102,7 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 - `js/fx.js`: explosions, fire, smoke, wreckage and splashes
 - `js/net.js`, `js/voice.js`, `server/`: multiplayer, voice chat and relay
 
-`node test/atc.test.js` checks the controllers. `node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks every aircraft against published figures. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
+`node test/atc.test.js` checks the controllers. `node test/server.test.js` checks the multiplayer server. `node test/planes.test.js` checks the hand-made aircraft against published figures and `node test/types.test.js` the generated ones. `node test/physics.test.js` checks the flight model against Cessna 172S handbook figures.
 
 ## Rebuilding the airport data
 

@@ -1,6 +1,6 @@
 // Halden multiplayer relay. Holds no accounts and stores nothing: it checks each update and passes it to the other pilots in the same room.
 const http = require('http'), ws = require('./ws'), skies = require('./skies'), speech = require('./speech'), breakup = require('./breakup');
-const PORT = +process.env.PORT || 8173, TICK = 100, ROOM_MAX = 16, CONN_MAX = +process.env.CONN_MAX || 160, IP_MAX = 10, WX = ['clear', 'few', 'sct', 'bkn', 'ovc', 'ifr', 'rain', 'storm', 'snow', 'fog', 'live'], PLANES = ['c172', 'cub', 'sr22', 'extra', 'cj1', 'b738', 'b744', 'a320', 'a388', 'dhc2', 'dhc6', 'c172f'];
+const PORT = +process.env.PORT || 8173, TICK = 100, ROOM_MAX = 16, CONN_MAX = +process.env.CONN_MAX || 160, IP_MAX = 10, WX = ['clear', 'few', 'sct', 'bkn', 'ovc', 'ifr', 'rain', 'storm', 'snow', 'fog', 'live'], PLANES = ['c172', 'cub', 'sr22', 'extra', 'cj1', 'b738', 'b744', 'a320', 'a388', 'dhc2', 'dhc6', 'c172f']; try { require('./sim/math.js'); require('./sim/planes.js'); require('./sim/trims.js'); require('./sim/types.js'); PLANES.push(...Object.keys(globalThis.FS.TYPES)); } catch (e) { console.log('types: ' + e.message); }
 const rooms = new Map(), ips = new Map(); let nextId = 1, conns = 0;
 const num = (v, lo, hi, d) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 const cleanName = s => (typeof s === 'string' ? s : '').normalize('NFKC').replace(/[^\p{L}\p{N} _.\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim() || 'Pilot';
@@ -8,7 +8,7 @@ const cleanRoom = s => (typeof s === 'string' ? s : '').toUpperCase().replace(/[
 const cleanEnv = e => { e = e && typeof e === 'object' ? e : {}; return { wx: WX.includes(e.wx) ? e.wx : 'few', hour: num(e.hour, 0, 24, 10), wd: num(e.wd, 0, 360, 110), wk: num(e.wk, 0, 35, 6), tb: num(e.tb, 0, 1, .2), map: e.map === 'canada' ? 'canada' : 'halden', live: e.live ? 1 : 0 }; };
 const cleanAir = a => typeof a === 'string' && /^[a-z0-9]{2,8}$/i.test(a) ? a : '';
 // state: east, north (in Canada: longitude and latitude * 111320), height, quaternion x4, velocity n/e/d, aileron, elevator, rudder, flap degrees, rpm, flags
-const LIM = [[-9e4, 9e4], [-9e4, 9e4], [-500, 2e4], [-1, 1], [-1, 1], [-1, 1], [-1, 1], [-400, 400], [-400, 400], [-400, 400], [-1, 1], [-1, 1], [-1, 1], [0, 60], [0, 4000], [0, 4095], [-4000, 4000], [-4000, 4000], [0, 360], [0, 9999]], DP = [2, 2, 2, 4, 4, 4, 4, 1, 1, 1, 2, 2, 2, 0, 0, 0, 2, 2, 0, 0].map(p => 10 ** p);
+const LIM = [[-9e4, 9e4], [-9e4, 9e4], [-500, 3e4], [-1, 1], [-1, 1], [-1, 1], [-1, 1], [-1200, 1200], [-1200, 1200], [-1200, 1200], [-1, 1], [-1, 1], [-1, 1], [0, 60], [0, 4000], [0, 4095], [-4000, 4000], [-4000, 4000], [0, 360], [0, 9999]], DP = [2, 2, 2, 4, 4, 4, 4, 1, 1, 1, 2, 2, 2, 0, 0, 0, 2, 2, 0, 0].map(p => 10 ** p);
 const WIDE = [[-2.004e7, 2.004e7], [-1.002e7, 1.002e7]];
 const cleanState = (d, wide) => { if (!Array.isArray(d) || d.length !== LIM.length && d.length !== 16) return null; if (d.length === 16) d = [...d, 0, 0, 0, 0]; const o = new Array(d.length); for (let i = 0; i < d.length; i++) { if (typeof d[i] !== 'number' || !Number.isFinite(d[i])) return null; const L = wide && i < 2 ? WIDE[i] : LIM[i]; o[i] = Math.round(Math.min(L[1], Math.max(L[0], d[i])) * DP[i]) / DP[i]; } return o; };
 

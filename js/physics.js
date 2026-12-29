@@ -5,7 +5,8 @@
   const Jx = [0, .2, .4, .6, .75, .9, 1.0, 1.3], CTy = [.104, .102, .090, .0675, .0455, .018, -.002, -.06], CPy = [.0585, .0590, .0580, .0520, .0430, .0255, .0105, -.03];
   const STRIPS = [.10, .24, .36, .46].flatMap((y, i) => [-1, 1].map(s => ({ y: s * y, w: [.17, .14, .11, .08][i], tw: [.026, .009, -.014, -.035][i], ail: i > 1 ? 1 : 0, s })));
 
-  FS.isa = h => { // ISA troposphere
+  FS.isa = h => { // ISA troposphere, then the constant-temperature layer above 11 km
+    if (h > 11000) { const p = 22632 * Math.exp(-(h - 11000) / 6341.6); return { T: 216.65, p, rho: p / (287.053 * 216.65), pr: p / 101325 }; }
     const T = 288.15 - .0065 * h, p = 101325 * Math.pow(T / 288.15, 5.25588); return { T, p, rho: p / (287.053 * T), pr: p / 101325 };
   };
 
@@ -109,7 +110,7 @@
       const Vt = u + 1.55 * vi, qt = .5 * rho * (Vt * Vt + vb[1] * vb[1] + vb[2] * vb[2]) ; // dynamic pressure in slipstream at the tail
       const qe = lerp(qb, qt, .62), qr = lerp(qb, qt, .55);
       // --- lift/drag with strip-wise stall
-      const fl = this.flap, dCLf = table(P.flaps, P.dCL, fl), dCDf = table(P.flaps, P.dCD, fl) + P.gearCD * this.gearPos + P.brakeCD * this.sb + (P.mach ? 22 * Math.max(0, this.mach - P.mach + .05) ** 2 : 0);
+      const fl = this.flap, dCLf = table(P.flaps, P.dCL, fl), dCDf = table(P.flaps, P.dCD, fl) + P.gearCD * this.gearPos + P.brakeCD * this.sb + (P.mach ? 22 * Math.max(0, this.mach - P.mach + .05) ** 2 : 0) + (P.wave ? P.wave * smooth(.9, 1.1, this.mach || 0) + 6 * Math.max(0, qb / P.qmax - .82) ** 2 + (P.mTop ? 8 * Math.max(0, this.mach - P.mTop) ** 2 : 0) : 0);
       const ge = 16 * Math.max(agl + P.hw, .3) / B, gphi = ge * ge / (1 + ge * ge);
       const CLlin = (P.CL0 + dCLf + P.CLa * al) * (1 + .07 * (1 - gphi) * (gphi < 1 ? 1 : 0)) + P.CLq * qh;
       const aSt = P.aSt - P.aStF * fl; // stall angle of the wing

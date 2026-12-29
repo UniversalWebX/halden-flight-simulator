@@ -1,7 +1,7 @@
 // Runs the shared sky (controllers and AI traffic) for each room, using the same code as the game. If it cannot load, the relay still works without it.
 const fs = require('fs'), path = require('path'), DIR = path.join(__dirname, 'sim'); let ok = false, why = '', buf = null; const at = new Map();
 try {
-  for (const f of JSON.parse(fs.readFileSync(path.join(DIR, 'files.json'), 'utf8'))) { try { require('./sim/' + f + '.js'); } catch (e) { if (!['fleet', 'airlines', 'models', 'seaplanes', 'crash'].includes(f)) throw e; console.log('sky: skipped ' + f + ': ' + e.message); } }
+  for (const f of JSON.parse(fs.readFileSync(path.join(DIR, 'files.json'), 'utf8'))) { try { require('./sim/' + f + '.js'); } catch (e) { if (!['fleet', 'airlines', 'models', 'seaplanes', 'airframes', 'crash'].includes(f)) throw e; console.log('sky: skipped ' + f + ': ' + e.message); } }
   buf = fs.readFileSync(path.join(DIR, 'layouts.txt')); let i = 0; while (i < buf.length) { const t = buf.indexOf(9, i), e = buf.indexOf(10, i); if (t < 0 || e < 0) break; at.set(buf.toString('latin1', i, t), [t + 1, e]); i = e + 1; } ok = !!(globalThis.FS && FS.Sim && FS.Control);
   if (!ok) why = 'no controllers';
 } catch (e) { why = e.message; console.log('sky: off, ' + e.message); }
