@@ -32,8 +32,8 @@
 
   // --- COM 2: pilots
   const SHARED = 122.75, own = slot => +(123.1 + slot * .025).toFixed(3); C.shared = SHARED; C.mine = () => own(Net.slot || 0); C.of = p => own(p.s || 0);
-  C.pilots = () => [{ id: 0, name: 'All pilots', f: SHARED }, ...(Net.state === 'on' ? [{ id: Net.id, name: 'Your channel', f: C.mine() }, ...[...Net.players.values()].map(p => ({ id: p.id, name: p.n, f: C.of(p), v: !!p.v }))] : [])];
-  C.com2F = () => { const p = C.pilots().find(x => x.id === C.com2); return p ? p.f : SHARED; }; C.com2Name = () => { const p = C.pilots().find(x => x.id === C.com2); return p ? p.name : 'All pilots'; };
+  C.pilots = () => [{ id: 0, name: 'Pilots nearby', f: SHARED }, ...(Net.state === 'on' ? [{ id: Net.id, name: 'Your channel', f: C.mine() }, ...[...Net.players.values()].map(p => ({ id: p.id, name: p.n, f: C.of(p), v: !!p.v }))] : [])];
+  C.com2F = () => { const p = C.pilots().find(x => x.id === C.com2); return p ? p.f : SHARED; }; C.com2Name = () => { const p = C.pilots().find(x => x.id === C.com2); return p ? p.name : 'Pilots nearby'; };
   C.tune2 = id => { if (!C.pilots().some(p => p.id === id)) id = 0; if (id === C.com2) return; C.com2 = id; if (Net.state === 'on') Net.tune(id); C.click && C.click(); C.change(); };
   C.step2 = d => { const L = C.pilots(), i = L.findIndex(p => p.id === C.com2); C.tune2(L[(i + d + L.length) % L.length].id); };
   C.left = id => { if (C.com2 === id) { C.com2 = 0; C.change(); } }; C.joined = () => { C.com2 = 0; C.change(); };

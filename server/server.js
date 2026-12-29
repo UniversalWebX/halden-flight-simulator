@@ -45,7 +45,9 @@ function contacts(r, now) {
 }
 
 const B64 = /^[A-Za-z0-9+/]{1,400}={0,2}$/, TALKERS = 4;
-const ears = (q, K) => { const L = [], buddy = q.crew ? mate(q) : null; for (const o of q.room.p.values()) if (o !== q && o.vo && (o === buddy || (K ? o.id === K || o.ch === K : !o.ch))) L.push(o); return L; };
+// Open voice carries from aircraft to aircraft, about ten nautical miles. A pilot tuned on COM 2 hears from anywhere
+const CARRY = 18520, near = (a, b) => { if (!a.s || !b.s) return a.room.key[0] === 'P'; const k = a.room.env.map === 'canada' ? Math.cos(a.s[1] / 111320 * Math.PI / 180) : 1; return Math.hypot((a.s[0] - b.s[0]) * k, a.s[1] - b.s[1]) < CARRY; };
+const ears = (q, K) => { const L = [], buddy = q.crew ? mate(q) : null; for (const o of q.room.p.values()) if (o !== q && o.vo && (o === buddy || (K ? o.id === K || o.ch === K : !o.ch && near(craft(q), craft(o))))) L.push(o); return L; };
 function voice(q, m, now) {
   if (m.t === 'ch') { q.ch = Number.isInteger(m.c) && (m.c === q.id || q.room.p.has(m.c)) ? m.c : 0; return; }
   if (m.t === 'y') { q.vo = !!m.on; return tell(q.room, { t: 'y', id: q.id, on: q.vo ? 1 : 0 }, q); }
@@ -70,7 +72,7 @@ function crewIn(q, m, now) {
 }
 
 function join(q, m) {
-  if (q.room) return; q.n = cleanName(m.n); q.c = Math.round(num(m.c, 0, 7, 0)); q.p = PLANES.includes(m.p) ? m.p : 'c172'; q.a = cleanAir(m.a); q.ver = m.v === 2 ? 2 : 1; q.sk = q.ver === 2 && m.k !== 0; const e = cleanEnv(m.e); if (q.ver < 2) e.map = 'halden'; const r = findRoom(cleanRoom(m.r), e.map, q.ver); if (r.p.size >= ROOM_MAX) { q.w.send({ t: 'x', m: 'full' }); return q.w.close(1000, 'full'); }
+  if (q.room) return; q.n = cleanName(m.n); q.c = Math.round(num(m.c, 0, 7, 0)); q.p = PLANES.includes(m.p) ? m.p : 'c172'; q.a = cleanAir(m.a); q.ver = m.v === 2 ? 2 : 1; q.sk = q.ver === 2 && m.k !== 0; const e = cleanEnv(m.e); if (q.ver < 2) e.map = 'halden'; if (!cleanRoom(m.r) && e.map === 'canada') { e.live = 1; e.wx = 'live'; } /* the public sky is the real one */ const r = findRoom(cleanRoom(m.r), e.map, q.ver); if (r.p.size >= ROOM_MAX) { q.w.send({ t: 'x', m: 'full' }); return q.w.close(1000, 'full'); }
   if (!r.env) { r.env = e; r.born = Date.now(); } q.room = r; q.ch = 0; { const used = new Set([...r.p.values()].map(x => x.slot)); q.slot = 0; while (used.has(q.slot)) q.slot++; } q.w.send({ t: 'i', v: 2, sky: skies.ready() ? 1 : 0, id: q.id, s: q.slot, room: r.label, env: r.env, age: (Date.now() - r.born) / 1000, now: Date.now(), p: [...r.p.values()].map(pub), b: [...new Set([...r.p.values()].map(x => x.crew).filter(Boolean))].map(crewMsg) }); tell(r, { t: 'j', ...pub(q) }); r.p.set(q.id, q);
 }
 function leave(q) { conns--; const c = (ips.get(q.ip) || 1) - 1; c ? ips.set(q.ip, c) : ips.delete(q.ip); const r = q.room; if (!r) return; unlink(q); r.p.delete(q.id); for (const o of r.p.values()) if (o.ch === q.id) o.ch = 0; if (r.sky) { r.sky.leave(q.id); if (!r.p.size) skies.close(r.sky); } if (r.p.size) tell(r, { t: 'l', id: q.id }); else rooms.delete(r.key); }
