@@ -124,6 +124,10 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 - Cockpit controls work with the mouse: point to see a name, then click, scroll or drag. Shift-click or right-click goes the other way.
 - Optional: set `GROQ_API_KEY` on the server to add speech recognition in browsers without it (such as Firefox) and more human controller voices. The key stays on the server.
 
+## Graphics settings
+
+Medium and above add soft shade in corners, sun rays through cloud, and close-up detail on tarmac and grass. High and Ultra add blades of grass around you and a sharper picture. Ultra also draws trees farther out. If the frame rate drops and you have not chosen a level yourself, the game lowers it.
+
 ## Inside the aircraft and on the water
 
 - Airliners have full cabins: seats, bins, galleys, lavatories, and stairs on the 747 and A380. Press F2 to get up and walk around, even in flight with the autopilot on. E uses what you look at.
