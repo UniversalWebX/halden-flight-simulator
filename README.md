@@ -120,12 +120,17 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.csv` and `navaids.csv` in a folder, then run
 `node tools/fetch-canada.js <csv folder> <cache folder>` followed by `node tools/build-canada.js <csv folder> <cache folder>`.
 
+## Aircraft pictures
+
+`img/planes` holds the photos in the aircraft picker. They are taken in the game by `tools/photos.js`; run it again after changing a model.
+
 ## Data credits
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License (ODbL).
   `js/canada.js` and `data/apt/` contain data derived from it. Tiles by [OpenFreeMap](https://openfreemap.org), schema by [OpenMapTiles](https://openmaptiles.org).
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/).
 - Live aircraft from [adsb.lol](https://adsb.lol) (ODbL), with [airplanes.live](https://airplanes.live) in reserve.
+- Archivo typeface by Omnibus-Type, SIL Open Font License (`fonts/OFL.txt`).
 - Airports from [OurAirports](https://ourairports.com/data/), public domain.
 
 ## Radio and air traffic control

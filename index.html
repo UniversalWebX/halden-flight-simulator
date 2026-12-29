@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Halden Flight Simulator</title>
 <link rel="stylesheet" href="style.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2317191b'/%3E%3Cpath d='M16 4l2 9 11 5v3l-11-2-1 6 3 2v2l-4-1-4 1v-2l3-2-1-6-11 2v-3l11-5z' fill='%23ffb22e'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%230b0d11'/%3E%3Cpath d='M6 8h4l9 8.500-2.500 2.700L10 13v8H6z' fill='%23fff'/%3E%3Cpath d='M4 27C14 21 22 14 30 4 25 15 19 22 13 27z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
 <body>
 <canvas id="view" aria-label="Flight view"></canvas>
@@ -15,9 +15,10 @@
     <div><b id="h-ias">0</b><span>kt airspeed</span></div><div><b id="h-alt">0</b><span>ft altitude</span></div><div><b id="h-vs">0</b><span>ft/min</span></div><div><b id="h-hdg">000</b><span>heading</span></div><div><b id="h-thr">0</b><span>% throttle</span></div><div><b id="h-flap">Up</b><span>flaps</span></div><div id="h-gearw" hidden><b id="h-gear">Down</b><span>gear</span></div><div><b id="h-trim">0</b><span>trim</span></div><div><b id="h-eta">--</b><span id="h-etal">to go</span></div>
   </div>
   <div class="ap" role="group" aria-label="Autopilot">
-    <button id="mayday" title="Call for rescue (F9)">Mayday</button><button data-ap="FMS">Fly my plan</button><button data-ap="AP">Autopilot</button><button data-ap="HDG">HDG</button><button data-ap="NAV">NAV</button><button data-ap="APR">APR</button><button data-ap="ALT">ALT</button><span id="ap-spdw" hidden><button data-ap="SPD">SPD</button><label>Speed<input id="ap-spd" type="number" min="80" max="360" step="5"></label></span>
-    <label>Heading<input id="ap-hdg" type="number" min="1" max="360" step="5"></label><label>Altitude<input id="ap-alt" type="number" min="0" max="41000" step="100"></label>
+    <button data-ap="FMS" class="main">Fly my plan</button><div class="join"><button data-ap="AP">Autopilot</button><button data-ap="HDG">HDG</button><button data-ap="NAV">NAV</button><button data-ap="APR">APR</button><button data-ap="ALT">ALT</button></div>
+    <label>Heading<input id="ap-hdg" type="number" min="1" max="360" step="5"></label><label>Altitude<input id="ap-alt" type="number" min="0" max="41000" step="100"></label><span id="ap-spdw" hidden><label>Speed<input id="ap-spd" type="number" min="80" max="360" step="5"></label><button data-ap="SPD">SPD</button></span>
     <label id="ap-navw">Destination<select id="ap-nav"></select></label><label id="ap-findw" hidden>Destination<input id="ap-find" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Code or name"></label>
+    <button id="mayday" title="Call for rescue (F9)">Mayday</button>
   </div>
 </div>
 <div id="tags" aria-hidden="true"></div>
@@ -43,22 +44,33 @@
 <section id="map" hidden><div class="mapbox"><canvas id="mapc"></canvas><div class="mapbtn"><button id="m-in" aria-label="Zoom in">+</button><button id="m-out" aria-label="Zoom out">−</button><button id="m-me">Find me</button></div></div><div class="side"><h2>Map</h2><p>Drag to move, scroll to zoom. Click an airport to set it as your destination. The autopilot's NAV mode flies to it, and APR flies the approach.</p><div id="m-ph" hidden><h3>Pilots</h3><ul id="m-pilots" class="pilots"></ul></div><label class="f" id="m-findw">Find an airport<input id="m-find" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Name, town or code"></label><ul id="m-list"></ul><button id="m-close" class="main">Close map</button><p class="credit">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, OpenFreeMap, OpenMapTiles. Elevation from Terrain Tiles on AWS. Airports from OurAirports. Live aircraft from adsb.lol (ODbL) and airplanes.live.</p></div></section>
 
 <main id="menu" hidden>
-  <header><h1>Halden Flight Simulator</h1><p>Take a job, catch your flight, bring it home</p></header>
-  <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Flight</button><button role="tab" data-tab="car">Career</button><button role="tab" data-tab="net">Multiplayer</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav>
-  <div class="pane" id="t-fly">
-    <fieldset><legend>Aircraft</legend><div class="row pf"><input id="s-pq" type="search" placeholder="Search all aircraft" aria-label="Search all aircraft" autocomplete="off"><select id="s-pc" aria-label="Kind of aircraft"></select></div><div class="planes" id="s-plane"></div><p id="s-pinfo" class="note"></p></fieldset>
-    <label class="f" id="s-airw">Airline<select id="s-air"><option value="">Private, my own colours</option></select></label>
-    <div id="s-findw"><div class="two"><label class="f">Region<select id="s-region"></select></label><label class="f">Airports there<select id="s-list"></select></label></div><label class="f">Or search<input id="s-find" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Name, town or code" role="combobox" aria-controls="s-found" aria-expanded="false" aria-autocomplete="list"></label><ul id="s-found" class="found" role="listbox" aria-label="Matching airports" hidden></ul></div>
-    <label class="f" id="s-aptw" hidden>Airport<select id="s-apt"></select></label>
-    <fieldset><legend>Start</legend><div class="seg" id="s-start"><button data-v="foot">Terminal, on foot</button><button data-v="hangar">Hangar</button><button data-v="runway">Runway</button><button data-v="ramp">Cold and dark</button><button data-v="final">Final approach</button><button data-v="air">In the air</button></div></fieldset>
-    <p id="s-lock" class="note" hidden>Time, weather and wind are shared with your multiplayer room.</p>
-    <label class="c"><input type="checkbox" id="s-live">Real time</label>
-    <label class="f">Time of day <output id="o-hour"></output><input id="s-hour" type="range" min="0" max="23.75" step=".25"></label>
-    <label class="f">Season<select id="s-season"><option value="real">Real, from today's date</option><option value="summer">Summer</option><option value="winter">Winter</option></select></label>
-    <label class="f">Weather<select id="s-wx"><option value="live">Real weather, right now</option><option value="clear">Clear</option><option value="few">Few clouds</option><option value="sct">Scattered clouds</option><option value="bkn">Broken clouds</option><option value="ovc">Overcast</option><option value="ifr">Low cloud and mist</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option><option value="fog">Fog</option></select></label>
-    <p class="note" id="s-wxn" hidden></p>
-    <div class="two"><label class="f">Wind from <output id="o-wd"></output><input id="s-wd" type="range" min="0" max="350" step="10"></label><label class="f">Wind speed <output id="o-wk"></output><input id="s-wk" type="range" min="0" max="35"></label></div>
-    <label class="f">Turbulence <output id="o-tb"></output><input id="s-tb" type="range" min="0" max="1" step=".1"></label>
+  <header class="top"><h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 74" class="logo" role="img" aria-label="Halden Flight Simulator"><g fill="#fff"><path d="M0 18h10v15h30V18h10v40H40V42H10v16H0z"/><path d="M60 58 82 18h11l22 40h-12L87.500 29 71.500 58z"/><path d="M125 18h10v31h33v9h-43z"/><path d="M177 18h31c11 0 17 6 17 16v8c0 10-6 16-17 16h-31v-9h30c5 0 8-2 8-7v-8c0-5-3-7-8-7h-30z"/><path d="M237 18h42v9h-42zM237 33.500h38v9h-38zM237 49h42v9h-42z"/><path d="M291 18h11l22 21-6 6.500-17-16v28.500h-10z"/><path d="M288 71C330 52 368 28 420 3 372 30 338 52 312 71c-6 1-17 1-24 0z"/></g></svg></h1>
+  <nav role="tablist"><button role="tab" data-tab="fly" aria-selected="true">Fly</button><button role="tab" data-tab="car">Career</button><button role="tab" data-tab="net">Multiplayer</button><button role="tab" data-tab="ctl">Controls</button><button role="tab" data-tab="set">Settings</button></nav></header>
+  <div id="t-fly">
+    <div class="setup">
+      <section><h2>Departure</h2>
+        <div id="s-findw"><label class="f">Airport<input id="s-find" type="search" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Name, town or code" role="combobox" aria-controls="s-found" aria-expanded="false" aria-autocomplete="list"></label><ul id="s-found" class="found" role="listbox" aria-label="Matching airports" hidden></ul><details><summary>Browse by region</summary><div class="two"><label class="f">Region<select id="s-region"></select></label><label class="f">Airports there<select id="s-list"></select></label></div></details></div>
+        <label class="f" id="s-aptw" hidden>Airport<select id="s-apt"></select></label>
+        <fieldset><legend>Start from</legend><div class="seg" id="s-start"><button data-v="foot">Terminal, on foot</button><button data-v="hangar">Hangar</button><button data-v="ramp">Cold and dark</button><button data-v="runway">Runway</button><button data-v="air">In the air</button><button data-v="final">Final approach</button></div></fieldset>
+        <label class="f" id="s-airw">Airline<select id="s-air"><option value="">Private, my own colours</option></select></label>
+      </section>
+      <section><h2>Conditions</h2>
+        <p id="s-lock" class="note" hidden>Time, weather and wind are shared with your multiplayer room.</p>
+        <label class="f">Weather<select id="s-wx"><option value="live">Real weather, right now</option><option value="clear">Clear</option><option value="few">Few clouds</option><option value="sct">Scattered clouds</option><option value="bkn">Broken clouds</option><option value="ovc">Overcast</option><option value="ifr">Low cloud and mist</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="snow">Snow</option><option value="fog">Fog</option></select></label>
+        <p class="note" id="s-wxn" hidden></p>
+        <label class="c"><input type="checkbox" id="s-live">Real time</label>
+        <details><summary>Time, season and wind</summary>
+        <label class="f">Time of day <output id="o-hour"></output><input id="s-hour" type="range" min="0" max="23.75" step=".25"></label>
+        <label class="f">Season<select id="s-season"><option value="real">Real, from today's date</option><option value="summer">Summer</option><option value="winter">Winter</option></select></label>
+        <div class="two"><label class="f">Wind from <output id="o-wd"></output><input id="s-wd" type="range" min="0" max="350" step="10"></label><label class="f">Wind speed <output id="o-wk"></output><input id="s-wk" type="range" min="0" max="35"></label></div>
+        <label class="f">Turbulence <output id="o-tb"></output><input id="s-tb" type="range" min="0" max="1" step=".1"></label></details>
+      </section>
+    </div>
+    <div class="hangar">
+      <div class="pick"><h2 id="s-pname"></h2><p id="s-pinfo"></p><dl id="s-pspec"></dl></div>
+      <div class="pf"><input id="s-pq" type="search" placeholder="Search all aircraft" aria-label="Search all aircraft" autocomplete="off"><select id="s-pc" aria-label="Kind of aircraft"></select><button id="s-all" aria-pressed="false">Show as grid</button></div>
+      <div class="planes" id="s-plane"></div>
+    </div>
   </div>
   <div class="pane" id="t-car" hidden><div id="acc"></div><div id="c-page"></div></div>
   <div class="pane" id="t-net" hidden>
@@ -111,7 +123,7 @@
   </div>
   <footer><button id="go" class="main big">Fly</button><button id="cont" class="main" hidden></button><button id="resume" hidden>Back to flight</button><span id="s-note"></span><p class="credit">Map data <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>, OpenFreeMap, OpenMapTiles. Elevation from Terrain Tiles on AWS. Airports from OurAirports. Live aircraft from adsb.lol (ODbL) and airplanes.live.</p></footer>
 </main>
-<div id="load"><h1>Halden Flight Simulator</h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p><p id="l-sub" role="status"></p></div>
+<div id="load"><h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 74" class="logo" role="img" aria-label="Halden Flight Simulator"><g fill="#fff"><path d="M0 18h10v15h30V18h10v40H40V42H10v16H0z"/><path d="M60 58 82 18h11l22 40h-12L87.500 29 71.500 58z"/><path d="M125 18h10v31h33v9h-43z"/><path d="M177 18h31c11 0 17 6 17 16v8c0 10-6 16-17 16h-31v-9h30c5 0 8-2 8-7v-8c0-5-3-7-8-7h-30z"/><path d="M237 18h42v9h-42zM237 33.500h38v9h-38zM237 49h42v9h-42z"/><path d="M291 18h11l22 21-6 6.500-17-16v28.500h-10z"/><path d="M288 71C330 52 368 28 420 3 372 30 338 52 312 71c-6 1-17 1-24 0z"/></g></svg></h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p><p id="l-sub" role="status"></p></div>
 <div id="credit">© OpenStreetMap contributors</div>
 <script src="js/math.js"></script><script src="js/clock.js"></script><script src="js/planes.js"></script><script src="js/trims.js"></script><script src="js/types.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/flightplan.js"></script><script src="js/weather.js"></script><script src="js/world.js"></script><script src="js/mvt.js"></script><script src="js/stream.js"></script><script src="js/layout.js"></script><script src="js/canada.js"></script><script src="js/usmx.js"></script><script src="js/earth.js"></script><script src="js/geo.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/airframes.js"></script><script src="js/cabin-small.js"></script><script src="js/seaplanes.js"></script><script src="js/crash.js"></script><script src="js/render.js"></script><script src="js/city.js"></script><script src="js/airlines.js"></script><script src="js/fleet.js"></script><script src="js/apron.js"></script><script src="js/fx.js"></script><script src="js/wake.js"></script><script src="js/atc.js"></script><script src="js/gate.js"></script><script src="js/people.js"></script><script src="js/hands.js"></script><script src="js/docks.js"></script><script src="js/traffic.js"></script><script src="js/control.js"></script><script src="js/sim.js"></script><script src="js/radio.js"></script><script src="js/career.js"></script><script src="js/airspace.js"></script><script src="js/terminal.js"></script><script src="js/rescue.js"></script><script src="js/combat.js"></script><script src="js/account.js"></script><script src="js/live.js"></script><script src="js/desk.js"></script><script src="js/dispatch.js"></script><script src="js/deck.js"></script><script src="js/interior.js"></script><script src="js/cabin.js"></script><script src="js/cabinlife.js"></script><script src="js/cabinwalk.js"></script><script src="js/aboard.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/sky.js"></script><script src="js/breakup.js"></script><script src="js/comms.js"></script><script src="js/speech.js"></script><script src="js/cockpit.js"></script><script src="js/voice.js"></script><script src="js/bigmap.js"></script><script src="js/main.js"></script>
 </body>
