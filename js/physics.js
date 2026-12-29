@@ -184,7 +184,7 @@
         if (pen > 0) {
           const vw = v3.add(this.vel, m3.mul(R, v3.cross(this.w, hp_.p))), vn = vw[2], sp = v3.len(vw);
           if (FL && this.wet[1]) { // parts that must stay dry
-            if (hp_.n === 'propeller') crash = 'Propeller hit the water'; else if (hp_.n === 'wingtip') { if (sp > 7) crash = 'Wingtip caught the water'; } else if (hp_.n === 'tail') { if (sp > 14) crash = 'Tail struck the water'; } else if (hp_.n === 'roof' || hp_.n === 'fin') crash = 'Capsized'; else if (sp > 5 || pen > .5) crash = 'The floats went under';
+            if (hp_.n === 'propeller') crash = 'Propeller hit the water'; else if (hp_.n === 'wingtip') { if (sp > 7 && (!this.easy || pen > 1.6)) crash = 'Wingtip caught the water'; } else if (hp_.n === 'tail') { if (sp > 14 && (!this.easy || pen > 1.2)) crash = 'Tail struck the water'; } else if (hp_.n === 'roof' || hp_.n === 'fin') crash = 'Capsized'; else if (sp > 5 || pen > .5) crash = 'The floats went under';
             const f = -(pen * 9000 + Math.max(0, vn) * 3000) * fk * .5, Fb = m3.tmul(R, [-vw[0] * 300 * fk, -vw[1] * 300 * fk, f]), Mw = v3.cross(hp_.p, Fb); for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; } continue; }
           if (env.surface(pN, pE) === 'water') crash = 'Ditched in the water';
           else if (!hp_.soft && (vn > 2.2 || sp > 9) || vn > 5) crash = { wingtip: 'Wing struck the ground', propeller: 'Propeller strike', nose: 'Nose-over', engine: 'Engine struck the ground', tail: 'Tail strike', belly: 'Impact with terrain', roof: 'Aircraft inverted', fin: 'Aircraft inverted' }[hp_.n];
@@ -220,7 +220,7 @@
     // Water forces on a pair of floats, summed slice by slice: buoyancy, planing lift on the V-bottom, skin and wave drag, sideways grip, water rudders.
     // Adds to F and M (body axes). Returns how firmly the aircraft sits on the water (0 to 2) and any crash.
     floats(dt, R, FL, F, M, m, agl) {
-      const W = this.water, z = FL.z, [pN, pE, h] = this.pos; W.load = W.spray = 0; if (!(this.wet[0] || this.wet[1] || this.wet[2])) { this.afloat = false; W.step = W.u = 0; return { n: 0, crash: null }; }
+      const W = this.water, tough = this.easy ? 1.7 : 1, z = FL.z, /* easy: stronger floats */ [pN, pE, h] = this.pos; W.load = W.spray = 0; if (!(this.wet[0] || this.wet[1] || this.wet[2])) { this.afloat = false; W.step = W.u = 0; return { n: 0, crash: null }; }
       const vb = m3.tmul(R, this.vel), [p, q, r] = this.w, u0 = vb[0], U = Math.abs(u0), rw = 1000, Cv = U / Math.sqrt(G * FL.beam), vent = 1 - .9 * smooth(1.2, 3.1, Cv), up = m3.tmul(R, [0, 0, -1]), still = 1 - smooth(3, 9, U), wv = this.wind, rough = wv.kt >= 3; let load = 0, dyn = 0, kd = .22 + .78 * smooth(2, 4, Cv), fx = 0, fy = 0, fz = 0, mx = 0, my = 0, mz = 0, wetL = 0, dig = 0, wash = 0;
       for (const s of FS.floatStations(this.P)) {
         const i = s.x > FL.bow * .35 ? 0 : s.x > FL.stern * .4 ? 1 : 2; if (!this.wet[i]) continue; const dz = R[6] * s.x + R[7] * s.y + R[8] * s.z; let d = this.lev[i] - (h - dz); if (d < -.3) continue; if (rough) d += FS.waveAt(wv, pN + R[0] * s.x + R[1] * s.y, pE + R[3] * s.x + R[4] * s.y, this.t); if (d <= 0) continue;
@@ -237,9 +237,9 @@
       this.wrud += ((U < 9 ? 1 : 0) - this.wrud) * Math.min(1, dt * 1.5); if (load > 0 && this.wet[2]) { const y = -.5 * rw * FL.rud * 2.3 * u0 * U * this.surf.rud * .55 * this.wrud * clamp(load / (m * 5), 0, 1); fy += y; mz += (FL.stern - .25) * y; }
       if (this.moor && load > 0) { const dn = this.moor.n - pN, de = this.moor.e - pE, k = m * .9, f = m3.tmul(R, [clamp(dn, -3, 3) * k - this.vel[0] * m * 1.6, clamp(de, -3, 3) * k - this.vel[1] * m * 1.6, 0]); fx += f[0]; fy += f[1]; mz -= r * this.P.I[2] * 1.2; }
       F[0] += fx; F[1] += fy; F[2] += fz; M[0] += mx; M[1] += my; M[2] += mz; const share = load / (m * G); let crash = null, n = 0;
-      if (share > .04) { n = share > .5 ? 2 : 1; this.onWater = true; if (!this.afloat) { if (this.vel[2] > FL.sink) crash = 'The floats collapsed on impact'; if (this.airTime > .5 && this.vel[2] > .6) this.splash = Math.min(1, this.vel[2] / 2.5); } }
+      if (share > .04) { n = share > .5 ? 2 : 1; this.onWater = true; if (!this.afloat) { if (this.vel[2] > FL.sink * tough) crash = 'The floats collapsed on impact'; if (this.airTime > .5 && this.vel[2] > .6) this.splash = Math.min(1, this.vel[2] / 2.5); } }
       if (share > .04) this.afloat = true; else if (share <= 0) this.afloat = false;
-      if (dyn > m * G * 7.5) crash = 'The floats collapsed on impact'; if (dig && U > 6 && R[6] < -.02) crash = 'The floats dug in and it flipped over';
+      if (dyn > m * G * 7.5 * tough) crash = 'The floats collapsed on impact'; if (dig && U > 6 && R[6] < (this.easy ? -.14 : -.02)) crash = 'The floats dug in and it flipped over';
       W.load = share; W.fx = fx; W.hump = hump; W.dyn = dyn / (m * G); W.u = u0; W.step = smooth(2.6, 4.2, Cv) * (n ? 1 : 0); W.spray = clamp(wash / (m * G), 0, 2) * smooth(3, 10, U); W.wet = wetL; W.level = this.lev[1]; return { n, crash };
     }
   }

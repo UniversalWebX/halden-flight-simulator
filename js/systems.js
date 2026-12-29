@@ -29,6 +29,26 @@
     if (Math.abs(steer) > .06 || o.gs < .5) { s.ref = hdg; return steer; }
     return steer + clamp(wrap180(s.ref - hdg) * (tw ? .10 : .12) - ac.w[2] * (tw ? 2.6 : 1.5), -.7, .7);
   };
+  // Easy seaplanes. The stick asks for an attitude instead of moving the elevator directly: let go and it holds what it has, wings level.
+  // On the water it finds the right nose height for each part of the takeoff run, softens fast turns, and rounds out the landing by itself.
+  // ac: aircraft, v: { pitch, roll, rudder } from the player (-1..1). Call each frame after the controls are set. s: memory between frames
+  FS.seaHelp = function (ac, v, dt, s) {
+    const P = ac.P, c = ac.ctl, o = ac.out; if (!P.floats || ac.crashed) return; const [bank, th] = ac.euler, V = P.v, q = ac.w[1], hh = o.agl - P.floats.z, onW = ac.onWater, step = ac.water ? ac.water.step : 0; dt = Math.min(dt, .1);
+    if (s.ac !== ac || s.t === undefined || ac.t < s.t || ac.t - s.t > .5) { s.ac = ac; s.tp = th; s.I = 0; } s.t = ac.t;
+    const roll = clamp(v.roll, -1, 1), pull = clamp(v.pitch, -1, 1), fast = FS.smooth(9, 24, o.gs);
+    if (onW) {
+      c.ail = clamp(-bank * 3 - ac.w[0] * .8 + roll * .25 * (1 - fast), -1, 1); c.rud = clamp(c.rud, -1 + .82 * fast, 1 - .82 * fast); s.I = 0;
+      if (o.gs < 9 && c.thr < .25) { c.ele = Math.max(pull, .6); s.tp = th; return; } // idling along: hold the nose up out of the spray
+      const go = c.thr > .3, base = !go ? .10 : step < .4 ? .20 : o.ias > V.r ? .14 : .10; s.tp = clamp(base + (pull > 0 ? .03 : .05) * pull, .05, .22); c.ele = clamp((s.tp - th) * 5 - q * 1.3, -1, 1); return;
+    }
+    // in the air. slow: getting near the stall for this bank. over: the wing is close to its limit, so ease off whatever the player asks
+    const Vs = V.r / Math.sqrt(Math.max(.4, Math.cos(bank))), slow = 1 - FS.smooth(Vs * .96, Vs * 1.12, o.ias), over = clamp((o.alpha - (P.aSt - (P.aStF || 0) * ac.flap - .11)) / .05, 0, 1), lowW = hh < 14 && ac.env.surface(ac.pos[0], ac.pos[1]) === 'water', lim = lowW ? .16 + .5 * clamp(hh / 14, 0, 1) : .66;
+    c.rud = clamp(c.rud - v.rudder * .8, -1, 1); // the pedals ask for a gentle turn, so holding one cannot spin the aircraft
+    const want = clamp(roll + v.rudder * .3, -1, 1) * Math.min(.62, lim) * (1 - .6 * slow) * (1 - .8 * over), k = clamp(1800 / Math.max(o.qb || 1, 500), .35, 1.6); c.ail = clamp(((want - bank) * 2.2 - ac.w[0] * .55) * k, -1, 1);
+    s.tp = clamp(s.tp + pull * .16 * dt, -.20, .26); const top = .24 - .19 * slow; if (s.tp > top) s.tp += (top - s.tp) * Math.min(1, dt * 2.5);
+    let tp = s.tp; if (lowW && o.vs < .3) { const vt = -Math.max(.45, hh * .30); if (o.vs < vt || hh < 2.5) { s.fl = clamp((s.fl || 0) + (vt - o.vs) * .05 * dt, 0, .12); tp = clamp(Math.max(tp, th + (vt - o.vs) * .06) + s.fl, .03, .17); s.tp = tp; } } else s.fl = 0;
+    if (!lowW || o.vs > .3) tp -= over * .16; const e = tp - th; if (over > .5) s.I = Math.min(s.I, s.I * (1 - dt * 2)); s.I = clamp(s.I + e * 1.6 * dt, -.7, .7); c.ele = clamp((e * 3.4 - q * 1.1 + Math.abs(bank) * .12) * k + s.I, -1, 1);
+  };
   class Autopilot {
     constructor(ac) { this.ac = ac; this.on = false; this.hdgBug = 0; this.altSel = 3000; this.pi = undefined; this.vsSel = 0; this.lat = 'ROL'; this.vert = 'VS'; this.I = 0; this.nav = null; this.bankT = 0; this.gsCap = false; this.athr = false; this.spdSel = 0; this.pitchT = 0; this.ti = 0; }
     engage() { const a = this.ac; this.on = true; this.I = a.euler[1]; this.bankT = 0; this.vsSel = Math.round(a.out.vs / FT * 60 / 100) * 100; this.lat = 'ROL'; this.vert = 'VS'; this.gsCap = false; }
