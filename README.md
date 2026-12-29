@@ -4,8 +4,8 @@ A flight simulator that runs in Chrome, Edge or Firefox. Nothing to install: ope
 
 ## Maps
 
-- **Canada, real world**: real terrain, lakes, forests, towns and roads, with 1,961 airports, airstrips and seaplane bases.
-  840 of them have their real taxiways and aprons, and larger ones have real gates and terminals. Search by name, town or code.
+- **Canada, USA and Mexico, real world**: real terrain, lakes, forests, towns and roads, with about 20,000 airports, airstrips and seaplane bases.
+  840 of the Canadian ones have their real taxiways and aprons, and larger ones have real gates and terminals. Search by name, town or code.
   Terrain loads around you as you fly, so this map needs an internet connection.
 - **Halden, made up**: a smaller invented island that works offline.
 

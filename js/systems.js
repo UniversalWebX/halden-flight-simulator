@@ -12,6 +12,12 @@
     const dist = Math.hypot(dn, de), brg = wrap360(Math.atan2(-de, -dn) / DEG);
     return { along, xte, loc, gs: gs - 3, dist, brg, locValid: locD > 0 && dist < 25 * NM && Math.abs(loc) < 35, gsValid: gsD > 0 && dist < 12 * NM && Math.abs(loc) < 10, crs: rw.hdg };
   };
+  // Time to go. The speed is averaged so gusts and turns do not make it jump, the slower last miles are allowed for, and the figure then counts down on its own and is only nudged
+  FS.Eta = class { constructor() { this.t = null; this.gs = 0; this.key = ''; this.shown = ''; }
+    update(dt, ac, nav, rw) { const o = ac.out, V = ac.P.v, key = rw && rw.apt ? rw.apt.id : ''; if (!nav || !key) { this.t = null; this.shown = '--'; return; } const app = V.app * .5144, cr = V.cruise * .5144 * Math.sqrt(1.225 / FS.isa(Math.max(0, ac.pos[2])).rho), fresh = key !== this.key || this.t === null, fly = !o.wow && o.gs > V.app * .55; this.key = key; const now = fly ? o.gs * .5144 : cr; this.gs += (now - this.gs) * (fresh || !this.gs ? 1 : 1 - Math.exp(-dt / (fly ? 12 : 2)));
+      const slow = Math.min(nav.dist, 14000 + app * 60), far = nav.dist - slow, v = Math.max(this.gs, app * .7), raw = far / v + slow / Math.max((Math.min(v, cr) + app) / 2, 12) + (fly ? 0 : 60); if (fresh) this.t = raw; else { this.t = Math.max(0, this.t - (fly ? dt : 0)); const e = raw - this.t; this.t += e * (Math.abs(e) > Math.max(240, raw * .35) ? 1 - Math.exp(-dt / 1.5) : 1 - Math.exp(-dt / 10)); } this.plan = !fly;
+      const s = this.t; let m = Math.round(s / 60); if (this.m !== undefined && Math.abs(s / 60 - this.m) < .75) m = this.m; this.m = m; this.shown = s < 300 && fly ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); }
+  };
   FS.hasILS = rw => !!(rw && (rw.strip || rw.apt).ils);
   // Airports worth drawing on a cockpit map: inside `reach` metres, most important first
   FS.mapAirports = function (ac, reach, dest) {

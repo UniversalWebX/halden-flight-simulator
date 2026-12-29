@@ -10,6 +10,9 @@
   const shift = (zone, ms) => ms + offset(zone, ms) * 6e4, hourOf = t => (t % 864e5 + 864e5) % 864e5 / 36e5;
   // Which Canadian time zone a place is in. Borders are simplified; good enough to show a local time
   function zone(lat, lon) {
+    if (lat < 24 && lon < -150) return 'Pacific/Honolulu'; if (lat < (lon < -95 ? 48.99 : lon < -83 ? 46 : lon < -79 ? 41.7 : 42.9) && lon > -141) { // United States and Mexico
+      if (lat < 22 && lon > -89.3) return 'America/Cancun'; if (lat < 32.7 - Math.max(0, lon + 114.8) * .25 && lon < -108.5) return lon < -112.8 && lat > 28 ? 'America/Tijuana' : 'America/Hermosillo'; if (lat < 29.5 - Math.max(0, lon + 103) * .55 && lon > -108.5 && lon < -97) return 'America/Mexico_City'; if (lat < 22.5 && lon < -88) return 'America/Mexico_City';
+      if (lon < (lat > 42 ? -117 : -114.4)) return 'America/Los_Angeles'; if (lat < 37 && lon < -109.05) return 'America/Phoenix'; return lon < -102.5 ? 'America/Denver' : lon < -86.3 ? 'America/Chicago' : 'America/New_York'; }
     if (lon < -141) return 'America/Anchorage'; if (lat >= 60) { if (lon < -136.5 + (69 - Math.min(lat, 69)) * 1.4 && lon < -124) return 'America/Whitehorse'; if (lon < -102) return 'America/Edmonton'; return lon < -85 ? 'America/Winnipeg' : 'America/Toronto'; }
     const divide = lat > 53.8 ? -120 : -114.1 - (lat - 49) * 1.23; if (lon < divide) return lat > 55 && lon > -124 ? 'America/Dawson_Creek' : lat < 51.8 && lon > -116.9 ? 'America/Edmonton' : PT;
     if (lon < -110) return 'America/Edmonton'; if (lon < -101.6) return 'America/Regina'; if (lon < -90) return 'America/Winnipeg';

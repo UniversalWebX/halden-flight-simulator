@@ -1,4 +1,4 @@
-// The real-world map. Keeps a detailed 100 km square and a coarse 400 km ring of terrain loaded around the aircraft, and places every Canadian airport.
+// The real-world map. Keeps a detailed 100 km square and a coarse 400 km ring of terrain loaded around the aircraft, and places every airport in Canada, the United States and Mexico.
 (function () {
   const { clamp, lerp, smooth, DEG, NM, wrap180, wrap360 } = FS, W = FS.World, MLAT = 111320, RE = 6371000, FAR_N = 1024, FAR_CELL = 400, HALDEN = [...W.AIRPORTS], HTOWNS = [...W.TOWNS];
   const G = { all: [], near: [], byId: new Map(), frame: null, win: null, far: null, busy: false, tick: 0, on: {}, detail: new Map(), snow: 9999, treeline: 1200, base: 0 };
@@ -6,8 +6,8 @@
 
   // --- airports
   function load() {
-    if (G.all.length || !FS.CANADA) return; for (const r of FS.CANADA) {
-      const [id, name, town, lat, lon, elev, kind, vr, rw, layout, freq, iata, prov] = r, a = { id, name, town, lat, lon, elev, pub: elev, kind, var: vr, layout: !!layout, box: Array.isArray(layout) ? layout : null, freq: Object.fromEntries(Object.entries(freq || {}).filter(([, v]) => v >= 118 && v < 137)), iata: iata || '', prov, geo: true, sea: kind === 'W', big: false, faces: [], strips: [] };
+    if (G.all.length || !FS.CANADA) return; for (const r of FS.CANADA.concat(FS.USMX || [])) {
+      const [id, name, town, lat, lon, elev, kind, vr, rw, layout, freq, iata, prov, country] = r, a = { country: country || 'CA', id, name, town, lat, lon, elev, pub: elev, kind, var: vr, layout: !!layout, box: Array.isArray(layout) ? layout : null, freq: Object.fromEntries(Object.entries(freq || {}).filter(([, v]) => v >= 118 && v < 137)), iata: iata || '', prov, geo: true, sea: kind === 'W', big: false, faces: [], strips: [] };
       a.strips = rw.map(([end, x, y, hdg, len, wid, surf, lit], k) => { const m = /^(\d{1,2})([LRC]?)$/.exec(end) || [0, String(Math.round(wrap360(hdg - (lat > 66 ? 0 : vr)) / 10) || 36), ''], n = +m[1], o = n > 18 ? n - 18 : n + 18, s2 = { L: 'R', R: 'L', C: 'C', '': '' }[m[2]], pad = q => String(q).padStart(2, '0'); return { apt: a, k, x, y, hdg, len, wid, surf, lit: !!lit, ids: [pad(n) + m[2], pad(o) + s2], ils: false }; });
       const p = a.strips[0]; a.big = kind === 'L' || p.surf === 0 && p.len > 2000 && a.layout; for (const s of a.strips) s.ils = !a.sea && s.surf === 0 && s.len >= 1500 && kind !== 'S'; a.ils = a.strips.some(s => s.ils); Object.assign(a, { hdg: p.hdg, len: p.len, wid: p.wid }); const small = p.len < 700;
       // simple layout for places the map has no taxiways for

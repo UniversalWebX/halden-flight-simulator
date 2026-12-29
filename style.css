@@ -48,3 +48,5 @@ fieldset{border:0;padding:0;margin:0}legend{padding:0;margin-bottom:4px}.seg{dis
 #credit{position:fixed;right:4px;top:0;font-size:11px;line-height:14px;color:#fff;opacity:.6;text-shadow:0 0 2px #000,0 0 2px #000;pointer-events:none;z-index:4}
 #tip{position:fixed;left:0;top:0;z-index:7;pointer-events:none;max-width:340px;padding:5px 10px;border-radius:5px;background:rgba(18,21,24,.92);color:#fff;font-size:14px}#coms{position:fixed;right:18px;bottom:64px;z-index:5;display:flex;flex-direction:column;gap:6px;align-items:flex-end}#coms button{white-space:pre;font-variant-numeric:tabular-nums}#tags .ai{opacity:.8}
 #hint.soft{top:auto;bottom:22%;font-size:18px;color:#fff}
+
+.ddw{display:flex;gap:4px;margin-top:4px}.ddw input{flex:1;min-width:0;margin-top:0!important}.ddw .dd{padding:4px 12px}
