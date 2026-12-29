@@ -8,7 +8,7 @@
     // type ratings: light singles are free, everything else is bought once. Only paid jobs need one
     price(P) { return P.m0 < 900 ? 0 : Math.round(15 * Math.pow(P.m0, .81) / 500) * 500; }, rated(P) { return !C.price(P) || C.d.ratings.includes(P.id); },
     buy(P) { const p = C.price(P); if (C.rated(P)) return true; if (C.d.cash < p) return false; C.d.cash -= p; C.d.ratings.push(P.id); C.save(); return true; }, spend(n) { if (C.d.cash < n) return false; C.d.cash -= n; C.save(); return true; },
-    seats: P => P.liner ? { b738: 162, a320: 156, b744: 416, a388: 525 }[P.id] || P.seats || Math.round(P.B * 4.6) : Math.max(1, P.seats || (P.id === 'dhc6' ? 18 : P.id === 'cj1' ? 6 : P.id === 'dhc2' ? 6 : /cub|extra/.test(P.id) ? 1 : 3)),
+    seats: FS.seats,
     // from: { id, name, country }. list: airports with nm, len (metres), kind, sea. The same hour always offers the same jobs
     jobs(from, P, list, seed, airline) {
       const kt = P.v.cruise * (P.eng.type === 'jet' ? 1.5 : 1.05), lo = Math.max(6, kt * .09), hi = Math.max(25, kt * .75), need = (P.need || 1500) * .3048, fits = lo => list.filter(a => a.id !== from.id && a.nm > lo && a.nm < hi && !!a.sea === !!P.floats && (P.floats || a.len > need) && (!P.liner || a.kind === 'L' || a.kind === 'M')), wide = fits(lo), ok = wide.length > 2 ? wide : fits(4), r = rng([...from.id + P.id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, seed | 0) >>> 0), out = []; ok.sort((a, b) => a.id < b.id ? -1 : 1); const big = ok.filter(a => a.kind === 'L' || a.kind === 'M'), abroad = ok.filter(a => a.country !== from.country), S = C.seats(P);

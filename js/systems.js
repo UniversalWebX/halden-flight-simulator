@@ -14,7 +14,8 @@
   };
   // Time to go. The speed is averaged so gusts and turns do not make it jump, the slower last miles are allowed for, and the figure then counts down on its own and is only nudged
   FS.Eta = class { constructor() { this.t = null; this.gs = 0; this.key = ''; this.shown = ''; }
-    update(dt, ac, nav, rw) { const o = ac.out, V = ac.P.v, key = rw && rw.apt ? rw.apt.id : ''; if (!nav || !key) { this.t = null; this.shown = '--'; return; } const app = V.app * .5144, cr = V.cruise * .5144 * Math.sqrt(1.225 / FS.isa(Math.max(0, ac.pos[2])).rho), fresh = key !== this.key || this.t === null, fly = !o.wow && o.gs > V.app * .55; this.key = key; const now = fly ? o.gs * .5144 : cr; this.gs += (now - this.gs) * (fresh || !this.gs ? 1 : 1 - Math.exp(-dt / (fly ? 12 : 2)));
+    // left: metres still to fly along the filed course, when there is one
+    update(dt, ac, nav, rw, left) { if (nav && left > nav.dist) nav = { ...nav, dist: left }; const o = ac.out, V = ac.P.v, key = rw && rw.apt ? rw.apt.id : ''; if (!nav || !key) { this.t = null; this.shown = '--'; return; } const app = V.app * .5144, cr = V.cruise * .5144 * Math.sqrt(1.225 / FS.isa(Math.max(0, ac.pos[2])).rho), fresh = key !== this.key || this.t === null, fly = !o.wow && o.gs > V.app * .55; this.key = key; const now = fly ? o.gs * .5144 : cr; this.gs += (now - this.gs) * (fresh || !this.gs ? 1 : 1 - Math.exp(-dt / (fly ? 12 : 2)));
       const slow = Math.min(nav.dist, 14000 + app * 60), far = nav.dist - slow, v = Math.max(this.gs, app * .7), raw = far / v + slow / Math.max((Math.min(v, cr) + app) / 2, 12) + (fly ? 0 : 60); if (fresh) this.t = raw; else { this.t = Math.max(0, this.t - (fly ? dt : 0)); const e = raw - this.t; this.t += e * (Math.abs(e) > Math.max(240, raw * .35) ? 1 - Math.exp(-dt / 1.5) : 1 - Math.exp(-dt / 10)); } this.plan = !fly;
       const s = this.t; let m = Math.round(s / 60); if (this.m !== undefined && Math.abs(s / 60 - this.m) < .75) m = this.m; this.m = m; this.shown = s < 300 && fly ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); }
   };
@@ -72,6 +73,7 @@
       const nav = this.nav && FS.navSolve(a, this.nav), track = Math.atan2(a.vel[1], a.vel[0]) / DEG, hdg = ps / DEG;
       let bt = 0;
       if (this.lat === 'HDG') bt = wrap180(this.hdgBug - hdg) * 1.1;
+      else if (this.lat === 'FMS') bt = wrap180(this.trk - track) * 1.1;
       else if (this.lat === 'NAV' && nav) bt = wrap180(nav.brg - track) * 1.1;
       else if (this.lat === 'APR' && nav) { if (nav.locValid) { const hv = (a.P.liner || a.P.heavy), off = nav.xte, icpt = clamp(-off * (hv ? .034 : .055), hv ? -25 : -35, hv ? 25 : 35); bt = wrap180(nav.crs + icpt - track) * (hv ? 1.9 : 1.3); } else bt = wrap180(this.hdgBug - hdg) * 1.1; }
       const P = a.P, kq = clamp(P.apG / Math.max(a.out.qb, 1), .22, 1.3) || 1, G = P.id === 'c172' ? 1 : kq; bt = clamp(bt, -P.apBank, P.apBank) * DEG; this.bankT += clamp(bt - this.bankT, -.09 * dt, .09 * dt);
@@ -81,7 +83,7 @@
       if (this.vert === 'ALTS' || this.vert === 'ALT') vT = clamp(err * 5 * (P.apV || 1), -P.apVS, P.apVS);
       else if (this.vert === 'VS' && this.armAlt && Math.abs(err) < 120) this.vert = 'ALT_';
       if (this.vert === 'ALT_') vT = clamp(err * 5 * (P.apV || 1), -P.apVS, P.apVS);
-      if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, -1100 - P.apVS, 200); } }
+      if (this.lat === 'APR' && nav && nav.gsValid) { if (!this.gsCap && Math.abs(nav.loc) < 2.5 && Math.abs(nav.gs) < .2) this.gsCap = true; if (this.gsCap) { const base = -a.out.gs * FS.KT * Math.tan(3 * DEG), hErr = Math.tan(nav.gs * DEG) * Math.max(nav.along + 300, 200); vT = clamp((base - hErr * .12) / FT * 60, Math.max(-1100 - P.apVS, base / FT * 60 - 750), 200); } }
       const eVS = clamp(vT - vs, -900, 900) * FT / 60; if (a.out.ias < P.v.app * .92 && eVS > 0) { this.I -= .01 * dt; } else this.I = clamp(this.I + eVS * .011 * (P.apI || 1) * dt * Math.min(1, 65 / Math.max(a.out.V, 30)) * ((P.liner || P.heavy) ? (Math.abs(eVS) > 2.5 ? .12 : .5) : 1), -.25, .28);
       const tT = clamp(this.I + eVS * ((P.liner || P.heavy) ? .022 : .012) * (P.apV || 1) * Math.min(1, 65 / Math.max(a.out.V, 30)), -.2, .24); this.pitchT = tT; c.ele = clamp((tT - th) * 3.6 - a.w[1] * (P.apD || 1.1), -.7, .7) * G; c.trim = clamp(c.trim + clamp(c.ele, -.3, .3) * .35 * dt, -1, 1);
       if (this.auto2) c.rud = clamp(a.out.beta * 3, -.5, .5);

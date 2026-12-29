@@ -41,6 +41,16 @@ Everything is saved in the browser.
 Throttle fully forward, ease the yoke back at 55 knots, climb at 75. For landing, fly about 65 knots over the
 threshold with flaps, close the throttle and hold the nose up. `Esc` opens the menu, and **Controls** lists every key.
 
+## Flight plans and the flight computer
+
+Every flight starts with a filed plan. Press Fly, choose where to go (or let the game pick), and read the paperwork: airline,
+aircraft, tower, distance, passengers, crew, fuel, departure and arrival times. The server works out the course around restricted
+airspace and the aircraft it knows about; if it does not answer, your own computer does the same sums. Choosing another
+destination on the map files a new course from where you are. F4 shows the plan.
+
+Press 0, or "Fly my plan", when lined up on the runway or at any time in the air. The computer takes off, follows the course,
+turns away from other aircraft, lands and stops. Move the yoke, or press 0 again, to take over.
+
 ## Multiplayer
 
 Open **Multiplayer** in the menu, pick a nickname and join the public room, or use a private code to share with friends.
@@ -85,6 +95,7 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 - `js/airframes.js`: builds the 3D models of those aircraft
 - `js/trims.js`: their throttle and trim settings, made by `node tools/trim.js`. Run it after changing `types.js` or the physics
 - `js/physics.js`: flight model, engine, landing gear, stall and spin behaviour
+- `js/flightplan.js`: flight plans, courses and the flight computer; `js/dispatch.js`: the page that files them
 - `js/systems.js`: ILS navigation and autopilot
 - `js/world.js`: the Halden map: terrain, airports, towns, roads
 - `js/geo.js`, `js/stream.js`, `js/mvt.js`: the Canada map: loading, elevation and map tiles

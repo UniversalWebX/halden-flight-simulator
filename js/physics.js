@@ -33,7 +33,7 @@
       this.rpm = o.running === false ? 0 : (o.V ? P.eng.rpm * .85 : 700); this.running = o.running !== false;
       this.flap = P.flaps[Math.min(this.ctl.flapSel, P.flaps.length - 1)]; this.steer = 0;
       this.gear = P.gear.map(() => ({ comp: 0, zx: 0, zy: 0, load: 0, spin: 0, slip: 0 }));
-      this.crashed = null; this.onGround = false; this.airTime = 0; this.touch = null;
+      this.rollT = 9; this.crashed = null; this.onGround = false; this.airTime = 0; this.touch = null;
       if (P.floats) { this.wet = [0, 0, 0]; this.lev = [o.h - 99, o.h - 99, o.h - 99]; this.wetT = 0; this.afloat = false; this.wrud = 1; this.moor = null; this.water = { load: 0, spray: 0, step: 0, u: 0 }; }
       this.oilT = o.running === false ? 15 : 80; this.t = 0; this.acc = [0, 0, -G]; this.gload = 1; this.stall = 0; this.surf = { ail: 0, ele: 0, rud: 0 };
       this.out = {}; this.step(1e-4);
@@ -169,7 +169,7 @@
         const su = env.surface(wN, wE), grass = su !== 'paved', brk = Math.max(c.park ? 1 : 0, g.brake === 'l' ? c.brakeL : g.brake === 'r' ? c.brakeR : 0) * (g.brake ? 1 : 0);
         const wet = env.wet ? env.wet() : 1, muY = (grass ? .5 : .8) * wet, muB = (grass ? .35 : .62) * brk * wet * (1 - .45 * clamp((this.brakeT - 60) / 60, 0, 1)), muR = FL ? (grass ? .42 : .34) : (grass ? .055 : .016); if (FL) { if (Math.abs(vx) > 1) this.scrape = 1; if (vn < -FL.sink * .75) crash = 'The floats broke on hard ground'; }
         // bristle friction: static grip with a breakaway limit
-        s.zy = s.zy + vy * dt; let fy = -(s.zy * 90000 + vy * 2600) * fk, ly = muY * load; if (Math.abs(fy) > ly) { fy = Math.sign(fy) * ly; s.zy = clamp(-(fy / fk + vy * 2600) / 90000, -.06, .06); } if (Math.abs(vy) > 1.5 || Math.abs(vx) > 3) s.zy *= 1 - 12 * dt;
+        s.zy = s.zy + vy * dt; let fy = -(s.zy * 90000 + vy * 2600) * fk, ly = muY * load * (Math.abs(vx) > 6 && this.rollT < 4 ? clamp(Math.abs(vy) / (Math.abs(vx) * (m < 3000 ? .025 : .07)), .12 + this.rollT * .22, 1) : 1); /* just after touchdown the tyres scrub sideways and bite gradually, instead of tripping the aircraft over */ if (Math.abs(fy) > ly) { fy = Math.sign(fy) * ly; s.zy = clamp(-(fy / fk + vy * 2600) / 90000, -.06, .06); } if (Math.abs(vy) > 1.5 || Math.abs(vx) > 3) s.zy *= 1 - 12 * dt;
         let fx = 0; if (brk > .02 || Math.abs(vx) < .15 && this.rpm < 900) { s.zx += vx * dt; const lx = (muB + muR) * load; fx = -(s.zx * 90000 + vx * 3200) * fk; if (Math.abs(fx) > lx) { fx = Math.sign(fx) * lx; s.zx = clamp(-(fx / fk + vx * 3200) / 90000, -.05, .05); } } else { s.zx = 0; fx = -clamp(vx * 900, -1, 1) * muR * load; }
         s.slip = Math.abs(vy) > .8 ? Math.min(1, Math.abs(vy) / 5) : 0; if (brk > .85 && Math.abs(vx) > 4) s.slip = Math.max(s.slip, .6);
         if (brk > .1) this.brakeT += brk * Math.abs(vx) * dt * .035; s.rough = grass ? 1 : .15; const tgt = vx / .22; if (Math.abs(tgt) > 60 && s.spin < tgt * .4) this.chirp = Math.min(1, load / (4000 * fk) + .3); s.spin = tgt;
@@ -208,8 +208,8 @@
       this.gload = -this.acc[2] / G;
       const ias = Math.sqrt(2 * qb / 1.225) / KT;
       if (ias > P.vne * 1.178) crash = 'Structural failure: exceeded never-exceed speed'; if (this.gload > P.g[0] || this.gload < P.g[1]) if (!ground) crash = 'Structural failure: overstressed the airframe';
-      if (ground) { if (this.touchRec) this.touchRec.g = Math.max(this.touchRec.g, this.gload); if (this.airTime > 4 && this.touchRec) { this.touch = this.touchRec; } if (this.gear[1].load + this.gear[2].load > m * 2.4) this.airTime = 0; this.onGround = true; }
-      else { this.airTime += dt; if (this.airTime > .8) { this.onGround = false; this.touchRec = null; } }
+      if (ground) { this.rollT += dt; if (this.touchRec) this.touchRec.g = Math.max(this.touchRec.g, this.gload); if (this.airTime > 4 && this.touchRec) { this.touch = this.touchRec; } if (this.gear[1].load + this.gear[2].load > m * 2.4) this.airTime = 0; this.onGround = true; }
+      else { if (this.airTime > 1) this.rollT = 0; this.airTime += dt; if (this.airTime > .8) { this.onGround = false; this.touchRec = null; } }
       if (FL) { this.out.onWater = this.onWater; this.out.water = this.water; }
       Object.assign(this.out, { pYaw: V > 15 ? (Math.max(pf, 0) + sw + asym) / (P.Cndr * P.dr * qr * S * B) : 0, qb, V, ias, tas: V / KT, gs: Vgs / KT, alpha: al, beta: be, agl, vs: -this.vel[2], rho, atm, T, CL, CD, L, D, qb, J, wow: ground > 0, ay: this.acc[1], stallWarn: V > 12 && al > aSt - .045 - .0008 * fl && !(ground > 1), wind: wn });
       if (crash) { this.crashed = crash; this.crashV = v3.len(this.vel); }
