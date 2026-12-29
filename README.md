@@ -33,7 +33,7 @@ threshold with flaps, close the throttle and hold the nose up. `Esc` opens the m
 ## Multiplayer
 
 Open **Multiplayer** in the menu, pick a nickname and join the public room, or use a private code to share with friends.
-Up to 16 pilots fit in a room. Everyone in a room shares its weather and time. Aircraft pass through each other.
+Up to 16 pilots fit in a room. Everyone in a room shares its weather and time. Aircraft can collide (see Crashes).
 
 **Copilot** next to a pilot asks to share their cockpit. Once they accept, press `T` to give or take the controls. Whoever has
 the controls runs the flight on their own computer, so flying never feels delayed. The other pilot can still work the flaps,
@@ -50,8 +50,25 @@ The relay in `server/` needs only Node: `node server/server.js` runs it on port 
 Press `Tab` for the radio and services: ask for taxi, takeoff, landing or weather, type a request in your own words, or call
 for pushback, fuel and boarding. Press `F2` when stopped to get out and walk around. The same menu can fail an engine for practice.
 
+## Career, terminals and airspace
+
+A flight starts outside the terminal. Walk in, pick a job at check-in, show your passport, clear security, scan your ticket at
+the gate and walk to your aircraft. `F2` skips to the cockpit. Smaller aircraft wait in a hangar. **Start** also offers the
+hangar, the ramp, the runway and the air.
+
+Jobs pay cash and experience, more for a smooth and early landing. Larger aircraft need a type rating for paid work, but any
+aircraft can be flown without a job. The **Career** tab holds your passport, ratings, achievements and logbook, all kept in
+the browser.
+
+On the map of North America, airports have class B, C and D zones: call the tower before you enter and get a clearance before
+taking off or landing. There are also speed limits and restricted areas. You get a warning, then a fine. An emergency excuses
+you. Turn this off with **Airspace rules and fines** in Settings. These rules are simplified and not for real navigation.
+
 ## Files
 
+- `js/career.js`, `js/desk.js`: jobs, pay, passport and their pages
+- `js/terminal.js`: terminal hall and hangars
+- `js/airspace.js`: zones, restricted areas and rules
 - `js/planes.js`: the numbers that make each aircraft fly differently
 - `js/physics.js`: flight model, engine, landing gear, stall and spin behaviour
 - `js/systems.js`: ILS navigation and autopilot
