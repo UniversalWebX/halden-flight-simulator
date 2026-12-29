@@ -33,7 +33,7 @@
       this.rpm = o.running === false ? 0 : (o.V ? P.eng.rpm * .85 : 700); this.running = o.running !== false;
       this.flap = P.flaps[Math.min(this.ctl.flapSel, P.flaps.length - 1)]; this.steer = 0;
       this.gear = P.gear.map(() => ({ comp: 0, zx: 0, zy: 0, load: 0, spin: 0, slip: 0 }));
-      this.rollT = 9; this.crashed = null; this.onGround = false; this.airTime = 0; this.touch = null;
+      this.rollT = 9; this.ditch = null; this.crashed = null; this.onGround = false; this.airTime = 0; this.touch = null;
       if (P.floats) { this.wet = [0, 0, 0]; this.lev = [o.h - 99, o.h - 99, o.h - 99]; this.wetT = 0; this.afloat = false; this.wrud = 1; this.moor = null; this.water = { load: 0, spray: 0, step: 0, u: 0 }; }
       this.oilT = o.running === false ? 15 : 80; this.t = 0; this.acc = [0, 0, -G]; this.gload = 1; this.stall = 0; this.surf = { ail: 0, ele: 0, rud: 0 };
       this.out = {}; this.step(1e-4);
@@ -60,7 +60,7 @@
     }
 
     step(dt) {
-      if (this.crashed) { this.rpm *= 1 - 2 * dt; return; }
+      if (this.crashed) { this.rpm *= 1 - 2 * dt; return; } if (this.ditch) return this.sink(dt);
       this.t += dt;
       const P = this.P, E = P.eng, jet = E.type === 'jet', S = P.S, B = P.B, C = P.C, PROP_D = E.D, PROP_I = E.J, GEAR = P.gear, [Ix, Iy, Iz] = P.I;
       const c = this.ctl, env = this.env, Vgs0 = Math.hypot(this.vel[0], this.vel[1]), R = quat.toMat(this.q), [pN, pE, h] = this.pos;
@@ -175,7 +175,7 @@
         if (brk > .1) this.brakeT += brk * Math.abs(vx) * dt * .035; s.rough = grass ? 1 : .15; const tgt = vx / .22; if (Math.abs(tgt) > 60 && s.spin < tgt * .4) this.chirp = Math.min(1, load / (4000 * fk) + .3); s.spin = tgt;
         const Fw = [nrm[0] * load + f[0] * fx + rt[0] * fy, nrm[1] * load + f[1] * fx + rt[1] * fy, nrm[2] * load + f[2] * fx + rt[2] * fy], Fb = m3.tmul(R, Fw), arm = [g.p[0], g.p[1], g.p[2] - pen], Mw = v3.cross(arm, Fb);
         for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; }
-        if (su === 'water' && !FL) crash = 'Ditched in the water';
+        if (su === 'water' && !FL) { const x = this.meetWater(gh, R); if (!x) return; crash = x; }
       } else for (const s of this.gear) { s.comp = 0; s.load = 0; s.slip = 0; s.spin *= 1 - .4 * dt; }
       if (FL) { const w = this.floats(dt, R, FL, F, M, m, agl); ground += w.n; crash = crash || w.crash; if (w.n && !this.onGround && !this.touchRec) this.touchRec = { vs: this.vel[2], V, pitch: this.euler[1], bank: this.euler[0], n: pN, e: pE, g: 1, water: true }; }
       // --- hull contact
@@ -187,7 +187,7 @@
           if (FL && this.wet[1]) { // parts that must stay dry
             if (hp_.n === 'propeller') crash = 'Propeller hit the water'; else if (hp_.n === 'wingtip') { if (sp > 7 && (!this.easy || pen > 1.6)) crash = 'Wingtip caught the water'; } else if (hp_.n === 'tail') { if (sp > 14 && (!this.easy || pen > 1.2)) crash = 'Tail struck the water'; } else if (hp_.n === 'roof' || hp_.n === 'fin') crash = 'Capsized'; else if (sp > 5 || pen > .5) crash = 'The floats went under';
             const f = -(pen * 9000 + Math.max(0, vn) * 3000) * fk * .5, Fb = m3.tmul(R, [-vw[0] * 300 * fk, -vw[1] * 300 * fk, f]), Mw = v3.cross(hp_.p, Fb); for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; } continue; }
-          if (env.surface(pN, pE) === 'water') crash = 'Ditched in the water';
+          if (env.surface(pN, pE) === 'water') { const x = this.meetWater(gh, R); if (!x) return; crash = x; }
           else if (!hp_.soft && (vn > 2.2 || sp > 9) || vn > 5) crash = { wingtip: 'Wing struck the ground', propeller: 'Propeller strike', nose: 'Nose-over', engine: 'Engine struck the ground', tail: 'Tail strike', belly: 'Impact with terrain', roof: 'Aircraft inverted', fin: 'Aircraft inverted' }[hp_.n];
           const fz = -(pen * 40000 + Math.max(0, vn) * 4000) * fk, fr = clamp(sp * 500, 0, 1) * Math.abs(fz) * .4 / Math.max(sp, .1);
           const Fb = m3.tmul(R, [-vw[0] * fr, -vw[1] * fr, fz]), Mw = v3.cross(hp_.p, Fb); for (let k = 0; k < 3; k++) { F[k] += Fb[k]; M[k] += Mw[k]; } this.scrape = 1;
@@ -215,6 +215,13 @@
       if (crash) { this.crashed = crash; this.crashV = v3.len(this.vel); }
     }
 
+    // A land aircraft meets the water. Slow, level and wings level it floats for a while; otherwise it breaks up. Returns why, or '' when it floats
+    meetWater(gh) { const P = this.P, v = P.v, [ph, th] = this.euler, sp = Math.hypot(this.vel[0], this.vel[1]), dn = this.vel[2], big = P.liner || P.heavy; if (dn > (big ? 5 : 4.5)) return 'Hit the water too hard'; if (Math.abs(ph) > .21) return 'A wing dug into the water'; if (sp > v.app * KT * 1.45) return 'Hit the water too fast'; if (th < -.07) return 'The nose dug into the water'; if (P.retract && this.gearPos > .5 && sp > 24) return 'The wheels dug into the water and it flipped over';
+      const b = (P.hull.find(x => x[3] === 'belly') || [0, 0, 1])[2]; this.ditch = { t: 0, v: Math.max(dn, 0), z: this.pos[2] - gh, keel: b, afloat: clamp(40 + P.m0 / 1500, 45, 110), dive: 0, hit: 1 }; this.running = false; this.touch = null; this.out.wow = true; return ''; }
+    // floating, filling and going down nose first
+    sink(dt) { const D = this.ditch, P = this.P; D.t += dt; const gh = this.env.height(this.pos[0], this.pos[1]), [ph, th, ps] = this.euler, sp = Math.hypot(this.vel[0], this.vel[1]), wet = this.env.surface(this.pos[0], this.pos[1]) === 'water', k = Math.min(1, dt * (.10 + sp * .012 + (wet ? 0 : 3))); this.vel[0] *= 1 - k; this.vel[1] *= 1 - k; const full = D.t / D.afloat, down = full > 1; if (down) D.dive = Math.min(2.2, D.dive + dt * .14); const want = down ? 0 : D.keel * (.55 - full * 1.1) + Math.sin(D.t * 1.3) * .10; if (down) { D.z -= D.dive * dt; D.v = D.dive; } else { D.v += ((D.z - want) * 7 - D.v * 2.4) * dt; D.z -= D.v * dt; }
+      this.vel[2] = D.v; this.pos[0] += this.vel[0] * dt; this.pos[1] += this.vel[1] * dt; this.pos[2] = gh + D.z; const tp = down ? -.42 : .035 - full * .10 + Math.sin(D.t * .9) * .008, tb = Math.sin(D.t * .7) * .02 + full * .05, r = 1 - Math.exp(-dt * (down ? .22 : .8)); this.q = quat.fromEuler(ph + (tb - ph) * r, th + (tp - th) * r, ps + (sp > 2 ? this.w[2] * .2 * dt : 0)); this.w = [0, 0, this.w[2] * (1 - dt)]; this.rpm *= 1 - 1.6 * dt; if (this.n1) this.n1 *= 1 - 1.2 * dt; this.running = false; this.acc = [-(sp * k / Math.max(dt, 1e-4)), 0, -G]; this.gload = 1; this.rollT = 0; const gs = Math.hypot(this.vel[0], this.vel[1]) / KT;
+      Object.assign(this.out, { V: gs * KT, ias: gs, tas: gs, gs, agl: D.z, vs: -D.v, wow: true, stallWarn: false, T: 0, alpha: 0, beta: 0 }); for (const g of this.gear) { g.load = 0; g.comp = 0; } if (D.z < -(Math.min(9, P.B * .25) + 3)) { this.crashed = 'The aircraft sank'; this.crashV = 0; } else if (!wet && sp < 1 && D.t < D.afloat) D.t = Math.min(D.t, D.afloat * .3); }
     // Is there water under the bows, the step and the sterns, and at what height? Looked up 40 times a second
     probe(dt, R, FL, agl) { if (agl > FL.z + 3) { this.wet[0] = this.wet[1] = this.wet[2] = 0; this.wetT = 0; return; } if ((this.wetT -= dt) > 0) return; this.wetT = 1 / 40; [FL.bow * .75, FL.step, FL.stern * .75].forEach((x, i) => { const n = this.pos[0] + R[0] * x, e = this.pos[1] + R[3] * x; this.wet[i] = this.env.surface(n, e) === 'water' ? 1 : 0; this.lev[i] = this.env.height(n, e); }); }
 

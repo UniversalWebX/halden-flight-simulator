@@ -146,6 +146,15 @@ Medium and above add soft shade in corners, sun rays through cloud, and close-up
 - Seaplanes: Beaver, Twin Otter and Cessna 172 on floats, with 451 water bases, docks, mooring, spray and wakes.
 - Real city buildings from OpenStreetMap near the aircraft.
 
+## Mayday and coming down on water
+
+F9 twice, or the red Mayday button in the cockpit, calls for rescue. In the air an A380 comes up on your left, joins a gangway to
+your emergency exit and takes everybody across while the autopilot holds the aircraft steady; then the empty aircraft blows up.
+Nobody can cross while it is being thrown about, and below 300 ft the A380 has to break away. On the ground everybody runs clear.
+
+A land aircraft that meets the water slowly, level and with its wheels up floats for about a minute, fills and goes down nose
+first. Too hard, too fast, a wing low or wheels down and it breaks up. `js/rescue.js` and the ditching part of `js/physics.js`.
+
 ## Weather
 
 "Real weather" reads current conditions for the aircraft's position from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, no key needed): cloud, base, visibility, wind, gusts, pressure, rain, snow, thunder and snow on the ground. Pilots and controllers use the same reading. If the service does not answer, the game uses a few clouds and the wind from the menu.
