@@ -93,6 +93,8 @@
       // each pilot's own situation: what they can ask for, and what they are cleared to do
       for (const p of this.players.values()) { const h = this.ctl(p); let O = []; if (h) try { O = (h.ctl.options(p.f) || []).slice(0, 12).map(x => [String(x[0]), String(x[1])]); } catch (e) { this.oops(e); } const c = p.f.clr || {}, m = { t: 'f', a: p.apt ? p.apt.id : '', cs: p.f.call.show, ph: String(p.f.phase || ''), o: O, c: tidy(c) }, k = JSON.stringify(m); if (k !== p.st) { p.st = k; this.o.send(m, [p.id]); } }
     }
+    // a pilot flew into one of the AI aircraft: it is gone from the airport
+    strike(id, apt, n) { const p = this.players.get(id), h = this.hosts.get(apt); if (!p || !h || !h.tr) return false; let k = null; for (const [q, i] of h.ids) if (i === n) k = q; const f = h.tr.planes.find(f => f.id === k); if (!f) return false; const [x, y] = this.xy(h.a, p.E, p.N); if (Math.hypot(f.x - x, f.y - y) > 700) return false; h.tr.drop(f); return true; }
     near(a) { const L = []; for (const p of this.players.values()) { if (p.apt === a) { L.push(p.id); continue; } const [x, y] = this.xy(a, p.E, p.N); if (Math.hypot(x, y) < 55000) L.push(p.id); } return L; }
     get count() { let n = 0; for (const h of this.hosts.values()) n += h.tr ? h.tr.planes.length : 0; return n; }
   }

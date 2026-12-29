@@ -103,3 +103,9 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 ## Weather
 
 "Real weather" reads current conditions for the aircraft's position from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, no key needed): cloud, base, visibility, wind, gusts, pressure, rain, snow, thunder and snow on the ground. Pilots and controllers use the same reading. If the service does not answer, the game uses a few clouds and the wind from the menu.
+
+## Crashes
+
+Every aircraft is its own model cut into 20 to 60 parts and sewn back together at joints. Each part has a `physvalue`: the energy in kilojoules its joints take before they tear (`js/crash.js`). Buildings have one too. When an aircraft hits the ground, a building or another aircraft, the server works out which joints fail, how the pieces fly, and whether the fuel burns, then sends the result to everyone in the room. The game only plays it back. It does the sums itself only when the server is short of memory (`CRASH_MB`, 420 by default) or does not answer within two seconds.
+
+Aircraft collide with each other: pilots with pilots, and pilots with AI traffic. Turn it off under Settings, "Collide with other aircraft and buildings". Aircraft that appear on top of each other are left alone until they have been apart.

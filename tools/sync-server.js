@@ -2,7 +2,7 @@
 //   node tools/sync-server.js          refresh server/sim/
 //   node tools/sync-server.js --check  only report differences (exit code 1 if there are any)
 const fs = require('fs'), path = require('path'), ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'server', 'sim');
-const FILES = ['math', 'planes', 'world', 'canada', 'usmx', 'weather', 'layout', 'geo', 'airlines', 'fleet', 'traffic', 'atc', 'control', 'sim']; // load order
+const FILES = ['math', 'planes', 'world', 'canada', 'usmx', 'weather', 'layout', 'geo', 'airlines', 'fleet', 'traffic', 'atc', 'control', 'sim', 'models', 'seaplanes', 'crash']; // load order
 const want = () => {
   const m = new Map(), here = FILES.filter(f => fs.existsSync(path.join(ROOT, 'js', f + '.js'))); for (const f of here) m.set(f + '.js', fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8').replace(/\r\n/g, '\n'));
   const dir = path.join(ROOT, 'data', 'apt'), L = []; for (const f of fs.readdirSync(dir).sort()) { const s = fs.readFileSync(path.join(dir, f), 'utf8').trim(), id = f.slice(0, -3), a = `FS.apt(${JSON.stringify(id)},`; if (!s.startsWith(a) || !s.endsWith(')')) throw new Error('unexpected layout file ' + f); const j = s.slice(a.length, -1); JSON.parse(j); L.push(id + '\t' + j); } m.set('layouts.txt', L.join('\n') + '\n'); m.set('files.json', JSON.stringify(here) + '\n'); return m;
