@@ -131,7 +131,7 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License (ODbL).
   `js/canada.js` and `data/apt/` contain data derived from it. Tiles by [OpenFreeMap](https://openfreemap.org), schema by [OpenMapTiles](https://openmaptiles.org).
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/).
-- Live aircraft from [adsb.lol](https://adsb.lol) (ODbL), with [airplanes.live](https://airplanes.live) in reserve.
+- Live aircraft from [adsb.lol](https://adsb.lol) (ODbL).
 - Archivo typeface by Omnibus-Type, SIL Open Font License (`fonts/OFL.txt`).
 - Airports from [OurAirports](https://ourairports.com/data/), public domain.
 
