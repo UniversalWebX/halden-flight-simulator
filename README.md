@@ -125,6 +125,7 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License (ODbL).
   `js/canada.js` and `data/apt/` contain data derived from it. Tiles by [OpenFreeMap](https://openfreemap.org), schema by [OpenMapTiles](https://openmaptiles.org).
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/).
+- Live aircraft from [adsb.lol](https://adsb.lol) (ODbL), with [airplanes.live](https://airplanes.live) in reserve.
 - Airports from [OurAirports](https://ourairports.com/data/), public domain.
 
 ## Radio and air traffic control
@@ -164,6 +165,12 @@ Missiles steer by proportional navigation. They only lock on to mission targets,
 Every airspace violation adds up and slowly fades. Too many, or one flight through restricted airspace, brings two fighters from
 the nearest air base. They name a field: turn towards it and land, or take over with 0 and the computer does it. Keep flying away
 and you get one last warning, then a missile. `js/combat.js` holds the rules, `test/combat.test.js` checks them.
+
+## Live air traffic
+
+The aircraft around you are the real ones flying there now, from volunteer ADS-B receivers (`server/live.js`, `js/live.js`). The
+server asks for each area at most every nine seconds and shares the answer. Courses and the flight computer keep clear of them.
+Where nobody receives anything, or if the feed is down, airports fill with simulated traffic as before. `LIVE=0` turns it off.
 
 ## Accounts and saved flights
 
