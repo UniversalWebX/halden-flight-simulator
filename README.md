@@ -183,8 +183,15 @@ Where nobody receives anything, or if the feed is down, airports fill with simul
 
 The career, settings and the flight you are in the middle of are saved in the browser. After a reload the menu offers to continue:
 the aircraft is put back in the air, paused, and the server works out a new course from there. With an account (Career page) the
-same save follows you to other computers. Accounts need lasting storage on the server and are off without it: set `DATABASE_URL`
-(PostgreSQL, with `npm install` as the build command) or `ACCOUNT_DIR` (a folder on a disk). See `server/accounts.js`.
+same save follows you to other computers. Accounts need lasting storage on the server and are off without it. Set one of these on the server:
+
+- `ACCOUNT_REPO` (`owner/name` of a **private** GitHub repository) and `ACCOUNT_TOKEN` (a fine-grained token for only that
+  repository, with *Contents: read and write*). Saves go out as one commit every 30 seconds. Git keeps history, so earlier
+  versions of a save, and deleted accounts, stay in the old commits.
+- `DATABASE_URL` (PostgreSQL, with `npm install` as the build command).
+- `ACCOUNT_DIR` (a folder on a disk).
+
+Keep the token out of the code and the browser. See `server/accounts.js` and `server/github-store.js`.
 
 ## Weather
 
