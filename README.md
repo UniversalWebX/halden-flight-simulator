@@ -109,6 +109,8 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 - `js/panel.js`, `js/audio.js`, `js/main.js`: instruments, sound, main loop
 
 - `js/atc.js`, `js/radio.js`: air traffic control and its screen
+- `js/autoatc.js`: Auto ATC, the copilot who makes the radio calls and reads clearances back
+- `js/near.js`, `data/near/`: the airport list cut into 5 degree squares, so the game starts with the airports nearby. Run `node tools/build-near.js` after changing `js/usmx.js` or `js/earth.js`
 - `js/people.js`: pilots, ground crew and ramp vehicles
 - `js/deck.js`: Boeing and Airbus flight decks
 - `js/fx.js`: explosions, fire, smoke, wreckage and splashes
@@ -135,6 +137,8 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 - Airports from [OurAirports](https://ourairports.com/data/), public domain.
 
 ## Radio and air traffic control
+
+**Auto ATC** (button at the bottom right in flight, or in the settings): the copilot asks for push, taxi, takeoff, landing and parking when it is time, and reads clearances back. You still fly.
 
 - Hold ` (above Tab) or the on-screen button and speak, or press Tab for a menu. A program works out what you asked for; the controllers answer by voice.
 - Controllers and airline traffic are shared: in a room they run on the server, so everybody hears the same calls and is sequenced together. Alone, the same code runs in your browser.

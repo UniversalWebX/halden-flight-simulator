@@ -1,0 +1,17 @@
+FS.NEAR.push(
+["WALL","Sultan Aji Muhammad Sulaiman Sepinggan International","Balikpapan",-1.26834,116.89452,3.7,"L",1.1,[["07",-2.1,8,67.3,2533,45,0,1]],0,{"a":120.4,"i":127.6,"t":118.1},"BPN","KI","ID"],
+["WAFB","Toraja","Toraja",-3.18436,119.9191,879,"M",1.3,[["04",0,0,41.3,2000,45,0,1]],0,0,"TRT","SN","ID"],
+["WAFF","Mutiara - SIS Al-Jufrie","Palu",-0.91646,119.90865,86.6,"M",1.1,[["15",150.6,-228.9,154.8,2094,30,0,1]],0,{"t":118.7},"PLW","ST","ID"],
+["WALK","Nusantara International","Nusantara",-1.16053,116.71193,7,"M",1.1,[["09",0,0,86.1,1500,30,0,0]],0,0,"IVD","KI","ID"],
+["WALS","Aji Pangeran Tumenggung Pranoto International","Samarinda",-0.37448,117.25013,25,"M",1.1,[["04",-57.6,31.6,44.2,2258,45,0,1]],0,{"t":122.4},"AAP","KI","ID"],
+["WAON","Warukin","Tanta-Tabalong",-2.21656,115.436,60,"M",1.1,[["06",56,0.6,60.3,1409,29,0,0]],0,0,"TJG","KS","ID"],
+["WAAT","Makale","Makale-Celebes Island",-3.10936,119.856,826.3,"S",1.3,[["12",0,0,123,1067,30,2,0]],0,0,0,"SN","ID"],
+["WAFJ","Tampa Padang","Mamuju",-2.59002,119.02505,14.9,"S",1.2,[["05",0,0,51.2,1950,9,0,0]],0,0,"MJU","SR","ID"],
+["WALE","Melalan","Melak-Borneo Island",-0.20361,115.76,100.6,"S",1,[["03",0,0,31,900,23,0,0]],0,0,"GHS","KI","ID"],
+["WALQ","Muara Badak Pujangan","Muara Badak-Borneo Island",-0.306,117.41567,14.9,"S",1.1,[["01",37.1,-8.5,10.6,1209,30,0,0]],0,0,0,"KI","ID"],
+["WALT","Tanjung Santan","Santan-Borneo Island",-0.09263,117.43911,36.9,"S",1,[["08",-12.2,-15.3,78.8,1362,30,0,0]],0,0,0,"KI","ID"],
+["WAOC","Bersujud","Batu Licin",-3.41241,115.995,0.9,"S",1.2,[["09",-0.5,0,91.4,1778,30,0,0]],0,0,"BTW","KS","ID"],
+["WAOH","Kota Baru","Mekar Putih, Kotabaru",-3.98965,116.1015,60,"S",1.2,[["12",55.8,-29.4,117.4,1252,23,0,0]],0,0,0,"KS","ID"],
+["WAOK","Gusti Syamsir Alam","Stagen",-3.2948,116.16382,1.2,"S",1.2,[["15",0,0,151.2,1650,30,0,0]],0,0,"KBU","KS","ID"],
+["WAOT","Teluk Kepayang","Teluk Kepayang",-3.4203,115.6867,31.4,"S",1.2,[["12",0,0,121.2,506,25,1,0]],0,0,0,"KS","ID"],
+["WAFT","Pongtiku","Makale",-3.04474,119.822,879,"S",1.3,[["12",-55.6,0.5,128,986,21,0,0]],0,0,"TTR","SN","ID"]);

@@ -42,8 +42,8 @@
     join(h, p) { try { h.ctl.join(p.f); } catch (e) { this.oops(e); } }
     choose() {
       for (const p of this.players.values()) {
-        const f = p.f, cur = p.apt; let b = null, bs = 1e12, dc = 1e12; if (cur) { if (this.t < (p.keep || 0) && !f.wow) continue; const [x, y] = this.xy(cur, p.E, p.N); dc = Math.hypot(x, y); if (!f.wow && dc < 110000 && (BUSY.test(f.phase || '') || f.clr && (f.clr.approach || f.clr.land || f.clr.end && dc < 25000))) continue; }
-        const sea = !!(f.P && f.P.floats); for (const a of this.list) { if (!a.halden && Math.abs(a.lat * MLAT - p.N) > 90000) continue; const [x, y] = this.xy(a, p.E, p.N), d = Math.hypot(x, y); if (d > 85000 || a.sea && !sea && d > 1500) continue; const s = f.wow ? d + (d > 6000 ? 1e6 : 0) : d * (a.kind === 'L' ? .55 : a.kind === 'M' ? .75 : a.sea && sea ? 1 : 1.6) + (a.kind === 'S' && d > 12000 ? 1e6 : 0); if (s < bs) { bs = s; b = a; } }
+        const f = p.f, cur = p.apt; let b = null, bs = 1e12, dc = 1e12; if (cur) { if (this.t < (p.keep || 0) && !f.wow) continue; const [x, y] = this.xy(cur, p.E, p.N); dc = Math.hypot(x, y); if (f.wow && dc < 6000 && f.clr && (f.clr.push || f.clr.end || f.clr.route)) continue; if (!f.wow && dc < 110000 && (BUSY.test(f.phase || '') || f.clr && (f.clr.approach || f.clr.land || f.clr.end && dc < 25000))) continue; }
+        const sea = !!(f.P && f.P.floats); for (const a of this.list) { if (!a.halden && Math.abs(a.lat * MLAT - p.N) > 90000) continue; const [x, y] = this.xy(a, p.E, p.N), d = Math.hypot(x, y); if (d > 85000 || a.sea && !sea) continue; /* a seaplane base next door never takes over an ordinary aircraft */ const s = f.wow ? d + (d > 6000 ? 1e6 : 0) : d * (a.kind === 'L' ? .55 : a.kind === 'M' ? .75 : a.sea && sea ? 1 : 1.6) + (a.kind === 'S' && d > 12000 ? 1e6 : 0); if (s < bs) { bs = s; b = a; } }
         if (b && bs > 9e5 && !f.wow) b = null; if (b === cur) continue; if (cur && b && !f.wow) { const k = cur.kind === 'L' ? .55 : cur.kind === 'M' ? .75 : 1.6; if (dc * k < bs * 1.35 + 3000) continue; } if (cur && !b && dc < 95000) continue; this.tune(p, b);
       }
     }

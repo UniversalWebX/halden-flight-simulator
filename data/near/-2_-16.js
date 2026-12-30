@@ -1,0 +1,18 @@
+FS.NEAR.push(
+["SPHI","Capitán FAP José A. Quiñones González International","Chiclayo",-6.78922,-79.82825,29.6,"L",0.3,[["01",17.2,194.6,7.1,2514,45,0,1]],0,{"g":121.9,"t":118.3},"CIX","LAM","PE"],
+["SPRU","Capitán FAP Carlos Martínez de Pinillos International","Trujillo",-8.08238,-79.10882,32.3,"L",0.1,[["02",2.4,108.2,16.9,3043,44,0,1]],0,{"a":118.7},"TRU","LAL","PE"],
+["SPEO","FAP Lieutenant Jaime Andres de Montreuil Morales","Chimbote",-9.14961,-78.5238,21,"M",0,[["01",-5,-0.5,7.3,1813,30,0,1]],0,0,"CHM","ANC","PE"],
+["SPHZ","Comandante FAP German Arias Graziani","Anta",-9.34744,-77.5984,2772.8,"M",-0.2,[["16",-0.4,-0.6,161.9,3035,30,0,0]],0,0,"ATA","ANC","PE"],
+["SPJA","Juan Simons Vela","Rioja",-6.06786,-77.16,825.1,"M",-1.2,[["16",0.5,-0.5,165.8,1900,30,0,1]],0,0,"RIJ","SAM","PE"],
+["SPJE","Shumba","Jaén",-5.59248,-78.774,755,"M",-0.1,[["16",5.9,0,163.2,2416,45,0,0]],0,0,"JAE","CAJ","PE"],
+["SPJI","Juanjui","Juanjuí",-7.1691,-76.7286,349.9,"M",-1.4,[["03",5.5,0,34,2116,30,0,0]],0,0,"JJI","SAM","PE"],
+["SPJR","Mayor General FAP Armando Revoredo Iglesias","Cajamarca",-7.13918,-78.4894,2676.4,"M",-0.2,[["16",0.4,-0.6,157.7,2506,45,0,1]],0,{"t":118.1},"CJA","CAJ","PE"],
+["SPMS","Moises Benzaquen Rengifo","Yurimaguas",-5.89377,-76.1182,178.9,"M",-1.9,[["09",0.4,0,94.4,1799,30,0,1]],0,0,"YMS","LOR","PE"],
+["SPNC","Alferez Fap David Figueroa Fernandini","Huánuco",-9.87881,-76.2048,1850.1,"M",-1,[["07",0.4,0,67.5,2517,30,0,0]],0,0,"HUU","HUC","PE"],
+["SPPY","Chachapoyas","Chachapoyas",-6.20191,-77.85619,2539.9,"M",-0.8,[["13",15.8,11.8,132.1,1982,30,0,0]],0,0,"CHH","AMA","PE"],
+["SPST","Cadete FAP Guillermo Del Castillo Paredes","Tarapoto",-6.50874,-76.3732,264.9,"M",-1.6,[["17",-5.5,0,170,2615,45,0,1]],0,{"a":118.4,"t":118.4},"TPP","SAM","PE"],
+["SPAB","Huancabamba","Huancabamba",-5.25677,-79.4429,1923.9,"S",0.3,[["18",5.5,0.6,178.3,1106,23,0,0]],0,0,0,"PIU","PE"],
+["SPGM","Tingo Maria","Tingo Maria",-9.28967,-76.00506,654.1,"S",-1.2,[["01",1.6,32.5,5.6,2103,30,2,0]],0,0,"TGI","HUC","PE"],
+["SPLN","San Nicolas","Rodriguez de Mendoza",-6.39231,-77.5012,1549,"S",-1,[["10",-0.4,0,108.8,1800,30,0,0]],0,0,"RIM","AMA","PE"],
+["SPON","Orellana","Orellana",-6.89673,-75.15318,129.2,"S",-2.2,[["18",0,0,180,1000,18,2,0]],0,0,0,"LOR","PE"],
+["SPPH","Pampa Hermosa","Pampa Hermosa",-7.20677,-75.29756,155.4,"S",-2.1,[["03",388.5,635,31.2,705,18,1,0]],0,0,0,"LOR","PE"]);
