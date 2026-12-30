@@ -1,4 +1,4 @@
-// Detailed people, and the pilot's own arms: hands that hold the yoke or stick, rest on the levers and reach for whatever is being changed.
+// Detailed people: the crew and everybody seen up close.
 (function () {
   const { clamp, lerp, v3, m4 } = FS, C = i => [i / 10, 0, 0], add = v3.add, sub = v3.sub, sc = v3.scale, nrm = v3.norm, cross = v3.cross, dot = v3.dot;
   const ring = (y, rx, rz, cz = 0, n = 18, sq = 2, cx = 0) => [...Array(n)].map((_, i) => { const t = i / n * 6.28318, c = Math.cos(t), s = Math.sin(t), q = 2 / sq; return [cx + Math.sign(c) * Math.abs(c) ** q * rx, y, cz + Math.sign(s) * Math.abs(s) ** q * rz]; });
@@ -30,45 +30,4 @@
     return P;
   };
 
-  // --- the pilot's own hands, in the cockpit's frame (x right, y up, z aft)
-  const T = m4.trans, mu = m4.mul, Rx = a => m4.rot([1, 0, 0], a), Rz = a => m4.rot([0, 0, 1], a), at = (M, p) => [0, 1, 2].map(i => M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i]), dir = (M, p) => [0, 1, 2].map(i => M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2]), basis = (x, y, z, p) => [...x, 0, ...y, 0, ...z, 0, ...p, 1];
-  const WHAT = { thr: /^Thrust|^Throttle/, flapSel: /^Flaps/, gear: /^Landing gear/, speedbrake: /^Speed brakes/, prop: /^Propeller/, mix: /^Mixture|^Fuel \d/, park: /^Parking brake/, trim: /^Elevator trim/, battery: /^Master|^Battery/, mags: /agneto|^Engine start/, landing: /^Landing light/, beacon: /^Beacon/, pitot: /^Pitot|probe heat/, ap: /^Autopilot|^Disengage/, athr: /^Autothr/, hdgBug: /^Heading( bug)? \d/, altSel: /^(Selected a|A)ltitude \d/, vsSel: /^Vertical speed/, spdSel: /^Speed \d/, belts: /^Seat belt/, com: /^COM 1/, nav: /^NAV 1|^Navigation/ };
-  FS.Hands = class {
-    constructor() { this.h = [-1, 1].map(s => ({ s, p: null, y: [0, 1, 0], k: 1, from: null, key: '', pose: 'pinch' })); this.was = null; this.do = null; this.idle = 9; this.feet = 0; }
-    reset() { this.was = null; this.do = null; for (const h of this.h) h.p = null; }
-    // where a control is now: contact point, thumb direction, hand shape. Levers move with their setting
-    spot(c, name, want) {
-      const P = c.P, C = c.ctl, D = P.cockpit === 'deck', n = P.flaps.length - 1, L = (x, ang, hgt) => ({ p: at(mu(T(x, .015, x ? -.40 : -.44), Rx(ang)), [0, hgt, 0]), lever: true });
-      if (D) { if (name === 'thr') return { ...L(0, .55 - 1.15 * C.thr + (c.rev > .3 ? .5 : 0), .130), pose: 'grip' }; if (name === 'flapSel') return { ...L(.115, -.5 + C.flapSel / n * 1.1, .104), pose: 'grip' }; if (name === 'speedbrake') return { ...L(-.115, -.5 + (c.sb || 0) * 1.1, .104), pose: 'grip' }; if (name === 'gear') return { p: [.165, .225 + (C.gear ? -.06 : .06), -.840], pose: 'pinch' }; }
-      else if (P.cockpit === 'tandem') { const z = { thr: -.255, prop: -.29, mix: -.325 }[name]; if (z) { const M = m4.hinge([-.33, .06, -.42], [1, 0, 0], .5 - C[name]); return { p: at(M, [0, .055, 0]), up: [0, 1, 0], pose: 'pinch', down: true }; } }
-      else { const x = { thr: .005, prop: .045, mix: .085 }[name]; if (x !== undefined) return { p: [x, -.163, -.712 + .075 * (1 - C[name])], pose: 'pinch' }; }
-      if (want) return { p: want.p, pose: 'point' }; const p = FS.Cockpit.where && FS.Cockpit.where(P, c.G, WHAT[name]); return p ? { p, pose: /Sel|Bug|com|mags/.test(name) ? 'pinch' : 'point' } : null;
-    }
-    // hand s on the yoke, stick or sidestick
-    hold(c, s) {
-      const P = c.P, side = c.seat; if (P.cockpit === 'deck' && P.maker === 'airbus') { if (s !== side) return null; const M = mu(T(side * .955, .035, -.34), mu(Rx(c.ele * .28), Rz(-c.ail * .32))); return { p: at(M, [0, .118, .008]), up: dir(M, [0, 1, 0]), pose: 'grip' }; }
-      if (P.cockpit === 'deck') { const Q = mu(T(side * .53, -.62, -.42), mu(Rx(c.ele * .13), T(0, .62, 0))), M = mu(mu(Q, T(0, .10, .03)), Rz(-c.ail * 1.2)); return { p: at(M, [s * .175, .048, .025]), up: dir(M, nrm([s * .13, 1, .06])), pose: 'grip' }; }
-      if (P.cockpit === 'tandem') { if (s < 0) return null; const M = mu(T(0, -.28, -.42), mu(Rx(c.ele * .28), Rz(-c.ail * .3))); return { p: at(M, [0, .365, .022]), up: dir(M, [0, 1, 0]), pose: 'grip' }; }
-      const M = mu(T(side * .28, .045, -.53 + c.ele * .085), Rz(-c.ail * 1.45)); return { p: at(M, [s * .1425, .040, .018]), up: dir(M, nrm([s * .11, 1, .06])), pose: 'grip' };
-    }
-    // c: { P, G, ctl, ail, ele, rud, sb, rev, seat, ap, agl, mark: values that may change, grab: { p } or null, seatUp }
-    update(dt, c) {
-      const w = this.was, D = c.P.cockpit === 'deck'; this.idle += dt; if (w) for (const k in c.mark) if (c.mark[k] !== w[k] && WHAT[k] && !(k === 'trim' && c.ap)) { if (!this.do || this.do.k !== k) this.do = { k, t: 0 }; this.do.t = k === 'thr' ? 2.5 : 1.0; } this.was = { ...c.mark }; if (this.do && (this.do.t -= dt) <= 0) this.do = null;
-      const inner = c.P.cockpit === 'tandem' ? -1 : -c.seat, ez = D ? -.21 : -.10, ex = c.seat < 0 ? c.P.eye[0] : -c.P.eye[0], out = []; this.feet += ((c.rud || 0) - this.feet) * Math.min(1, dt * 10);
-      for (const h of this.h) {
-        const s = h.s; let t = null, key = 'yoke'; const steer = c.grab && c.grab.yoke, reach = c.grab && !steer ? { k: c.grab.k, g: c.grab } : this.do; if (s === inner && reach) { t = this.spot(c, reach.k, reach.g); key = reach.g ? 'g' + (reach.k || '') : reach.k; }
-        if (!t && s === inner && !steer && (c.busy || c.P.cockpit === 'tandem' || D && c.P.maker === 'airbus')) { t = this.spot(c, 'thr'); key = 'thr'; } // on the levers for takeoff, landing and anything that needs power
-        if (!t && !(c.ap && !steer)) t = this.hold(c, s); if (!t) { t = { p: [ex + s * .115, -.045, ez - .27], pose: 'pinch', rest: true }; key = 'lap'; }
-        const tt = { p: t.p, y: t.up || (t.lever ? [-s, 0, 0] : [0, 1, 0]), pose: t.pose, t }; if (!h.p) { h.p = tt.p; h.y = tt.y; h.pose = tt.pose; h.k = 1; h.key = key; } if (key !== h.key || key[0] === 'g' && v3.len(sub(t.p, h.to || t.p)) > .05) { h.key = key; h.from = { p: h.p, y: h.y }; h.k = 0; } h.to = t.p;
-        if (h.k < 1) { h.k = Math.min(1, h.k + dt / .30); const e = h.k * h.k * (3 - 2 * h.k), b = Math.sin(h.k * 3.14159); h.p = add(v3.lerp ? v3.lerp(h.from.p, tt.p, e) : h.from.p.map((x, i) => lerp(x, tt.p[i], e)), [0, .035 * b, .055 * b]); h.y = nrm(h.from.y.map((x, i) => lerp(x, tt.y[i], e) + (i === 1 ? 1e-3 : 0))); if (h.k > .55) h.pose = tt.pose; else if (h.k > .12) h.pose = 'pinch'; } else { h.p = tt.p; h.y = tt.y; h.pose = tt.pose; }
-        // arm: shoulder to wrist with the elbow hanging down and out
-        let S = [ex + s * .185, .60 + c.seatUp - .265, ez + .05]; const e0 = [S[0] + s * .07, S[1] - .27, S[2] - .02]; let y = h.y, z; if (h.pose === 'grip') z = sub(e0, h.p); else z = t.down ? nrm([s * .1, .75, .65]) : nrm(add(nrm(sub(e0, h.p)), [0, t.rest ? .1 : .35, .9])); if (h.pose !== 'grip') y = Math.abs(z[1]) > .9 ? [0, 0, -1] : [0, 1, 0]; z = nrm(sub(z, sc(y, dot(z, y)))); if (h.pose !== 'grip') { z = nrm(add(z, [0, t.down ? .9 : t.rest ? .12 : .22, 0])); y = nrm(sub(y, sc(z, dot(z, y)))); } const x = cross(y, z), H = HAND[h.pose];
-        // a grip's palm lies outside the control for either hand, so only its handedness is mirrored
-        const flip = s < 0 ? -1 : 1, Hm = basis(sc(x, flip), y, z, h.p), wr = add(h.p, add(sc(x, H.w[0] * flip), add(sc(y, H.w[1]), sc(z, H.w[2])))); const a = .29, b = .255; let d = sub(wr, S), l = v3.len(d); if (l > a + b - .012) { S = add(S, sc(d, (l - a - b + .012) / l)); d = sub(wr, S); l = v3.len(d); } const u = sc(d, 1 / l), q = clamp((a * a + l * l - b * b) / (2 * l), -a, a), hh = Math.sqrt(Math.max(0, a * a - q * q)); let o = [s * .55, -1, .15]; o = nrm(sub(o, sc(u, dot(o, u)))); const E = add(S, add(sc(u, q), sc(o, hh)));
-        const bone = (A, B) => { const Y = nrm(sub(A, B)); let Z = nrm(sub(x, sc(Y, dot(x, Y)))); return basis(cross(Y, Z), Y, Z, A); }; const fm = bone(E, wr); out.push(['uarm', bone(S, E)], ['arm', fm], ['h_' + h.pose, Hm]); if (s < 0) out.push(['watch', fm]);
-      }
-      if (!c.noLegs) { const by = -.11, bz = ez + .07; for (const s of [-1, 1]) { const Q = mu(T(ex + s * .100, by, bz), Rx(1.45 + s * this.feet * .035)); out.push(['thigh', Q], ['shin', mu(mu(Q, T(0, -.43, 0)), Rx(-1.12 - s * this.feet * .10))]); } }
-      return out;
-    }
-  };
 })();

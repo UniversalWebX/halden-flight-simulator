@@ -67,16 +67,15 @@ Audio passes through the server and is never recorded, and pilots never see each
 The relay in `server/` needs only Node: `node server/server.js` runs it on port 8173, which the game uses when opened from
 `localhost`. It keeps no accounts and stores nothing.
 
-## Radio, ground crew and walking
+## Radio and ground crew
 
 Press `Tab` for the radio and services: ask for taxi, takeoff, landing or weather, type a request in your own words, or call
-for pushback, fuel and boarding. Press `F2` when stopped to get out and walk around. The same menu can fail an engine for practice.
+for pushback, fuel and boarding. The same menu can fail an engine for practice.
 
-## Career, terminals and airspace
+## Career and airspace
 
-A flight starts outside the terminal. Walk in, pick a job at check-in, show your passport, clear security, scan your ticket at
-the gate and walk to your aircraft. `F2` skips to the cockpit. Smaller aircraft wait in a hangar. **Start** also offers the
-hangar, the ramp, the runway and the air.
+A flight from the ground opens with your aircraft coming out of its hangar; any key skips it, and Settings can turn it off.
+**Start** offers cold and dark, the runway, the air and final approach.
 
 Jobs pay cash and experience, more for a smooth and early landing. Larger aircraft need a type rating for paid work, but any
 aircraft can be flown without a job. The **Career** tab holds your passport, ratings, achievements and logbook, all kept in
@@ -89,7 +88,7 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 ## Files
 
 - `js/career.js`, `js/desk.js`: jobs, pay, passport and their pages
-- `js/terminal.js`: terminal hall and hangars
+- `js/intro.js`: the hangar opening before a flight
 - `js/airspace.js`: zones, restricted areas and rules
 - `js/planes.js`: the numbers that make each aircraft fly differently
 - `js/types.js`: one line per generated aircraft, and the code that turns it into a flight model
@@ -179,19 +178,10 @@ The aircraft around you are the real ones flying there now, from volunteer ADS-B
 server asks for each area at most every nine seconds and shares the answer. Courses and the flight computer keep clear of them.
 Where nobody receives anything, or if the feed is down, airports fill with simulated traffic as before. `LIVE=0` turns it off.
 
-## Accounts and saved flights
+## Saved flights
 
 The career, settings and the flight you are in the middle of are saved in the browser. After a reload the menu offers to continue:
-the aircraft is put back in the air, paused, and the server works out a new course from there. With an account (Career page) the
-same save follows you to other computers. Accounts need lasting storage on the server and are off without it. Set one of these on the server:
-
-- `ACCOUNT_REPO` (`owner/name` of a **private** GitHub repository) and `ACCOUNT_TOKEN` (a fine-grained token for only that
-  repository, with *Contents: read and write*). Saves go out as one commit every 30 seconds. Git keeps history, so earlier
-  versions of a save, and deleted accounts, stay in the old commits.
-- `DATABASE_URL` (PostgreSQL, with `npm install` as the build command).
-- `ACCOUNT_DIR` (a folder on a disk).
-
-Keep the token out of the code and the browser. See `server/accounts.js` and `server/github-store.js`.
+the aircraft is put back in the air, paused, and the server works out a new course from there. There are no accounts.
 
 ## Weather
 
