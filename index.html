@@ -30,7 +30,7 @@
 <section id="plan" role="dialog" aria-label="Flight plan" hidden></section>
 <div id="rlog" aria-live="polite"></div>
 <div id="tip" role="tooltip" hidden></div>
-<div id="coms" hidden><button id="com-a" title="Swap to the standby frequency"></button><button id="com-b" title="Choose who you talk to" hidden></button><button id="atc-auto" aria-pressed="false" title="The copilot makes your radio calls and reads clearances back. You still fly.">Auto ATC: off</button></div>
+<div id="coms" hidden><button id="com-a" title="Swap to the standby frequency"></button><button id="com-b" title="Choose who you talk to" hidden></button><button id="atc-auto" aria-pressed="false" title="In the air, the copilot makes your radio calls and gets you cleared through controlled airspace. On the ground you make the calls.">Auto ATC: off</button></div>
 <div id="hint" role="status" hidden></div>
 <section id="radio" hidden aria-label="Radio and services"><header><h2>Radio and services</h2><button id="r-close">Close (Tab)</button></header><div id="r-menu"></div><form id="r-type"><label>Or say it in your own words<input id="r-text" maxlength="120" autocomplete="off" placeholder="Request landing at Southmark"></label><button type="submit">Send</button></form><p class="note">Or hold ` (the key above Tab) and speak. Chrome and Edge send your voice to their own speech service while you hold it.</p></section>
 <div id="crew" hidden><span id="crew-t"></span><button id="crew-s"></button><button id="crew-x">Leave</button></div>
@@ -110,7 +110,7 @@
     <label class="f">Seat height <output id="o-seat"></output><input id="g-seat" type="range" min="0" max=".22" step=".01"></label>
     <label class="c"><input type="checkbox" id="g-atc">Air traffic control</label>
     <label class="f">Controller voice volume<input id="g-atcv" type="range" min="0" max="1" step=".05"></label>
-    <label class="c"><input type="checkbox" id="g-auto">Auto ATC: the copilot makes your radio calls</label>
+    <label class="c"><input type="checkbox" id="g-auto">Auto ATC: in the air, the copilot makes your radio calls</label>
     <label class="c"><input type="checkbox" id="g-tune">Tune COM 1 for me when a controller hands me over</label>
     <label class="c"><input type="checkbox" id="g-ai">Airline traffic</label>
     <label class="c"><input type="checkbox" id="g-guide">Green lights along my taxi route</label>

@@ -138,7 +138,7 @@ Put the OurAirports files `airports.csv`, `runways.csv`, `airport-frequencies.cs
 
 ## Radio and air traffic control
 
-**Auto ATC** (button at the bottom right in flight, or in the settings): the copilot asks for push, taxi, takeoff, landing and parking when it is time, and reads clearances back. You still fly.
+**Auto ATC** (button at the bottom right in flight, or in the settings): in the air, the copilot asks for the landing, gets you cleared through controlled airspace before you enter it, warns of restricted airspace ahead and reads clearances back. On the ground the radio is yours: ask for pushback (Tab, or by voice) and the tug comes once the controller approves. You still fly.
 
 - Hold ` (above Tab) or the on-screen button and speak, or press Tab for a menu. A program works out what you asked for; the controllers answer by voice.
 - Controllers and airline traffic are shared: in a room they run on the server, so everybody hears the same calls and is sequenced together. Alone, the same code runs in your browser.

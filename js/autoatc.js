@@ -1,21 +1,19 @@
-// Auto ATC: the copilot talks to the controllers. It asks for what the flight needs next and reads clearances back; flying the aircraft stays with the pilot.
+// Auto ATC: the copilot talks to the controllers. In the air only: it asks for the landing, gets the aircraft cleared through controlled airspace before it enters, warns of closed airspace ahead and reads clearances back. On the ground the radio is the pilot's.
 (function () {
-  const A = FS.AutoATC = { on: false, t: 0, at: {}, last: -99, home: true, quiet: null, sink: 0, reset() { A.at = {}; A.last = -99; A.home = true; A.quiet = null; A.sink = 0; A.still = 0; } };
-  // c: { wow, gs, vs, agl (m, m/s), running, liner, jet, phase, options: [ids], strip (on a runway), cross (only crossing it: it is not the one it was given), hold (m to the holding point, or to the runway), apt (tuned), to (planned destination), from, dist (m to the tuned airport) }
+  const { wrap180, DEG } = FS, A = FS.AutoATC = { t: 0, last: -99, lastLand: -1e9, quiet: null, sink: 0, asked: new Map(), warned: -1e9, reset() { A.last = -99; A.lastLand = -1e9; A.quiet = null; A.sink = 0; A.asked = new Map(); A.warned = -1e9; } };
+  // c: { wow, vs, agl (m/s, m), jet, phase, options: [ids], apt (tuned), to (planned destination), from, dist (m to the tuned airport) }. Returns 'land' or null
   A.next = (dt, c) => {
-    A.t += dt; const p = c.phase || 'idle', can = i => c.options.includes(i), ask = (i, gap = 60) => { if (!can(i) || A.t - A.last < 6 || A.t - (A.at[i] ?? -1e9) < gap) return null; A.last = A.at[i] = A.t; return i; };
-    A.still = c.gs < 1.5 ? (A.still || 0) + dt : 0;
-    if (c.wow) {
-      A.sink = 0; if (p === 'landed') { A.home = false; return c.strip ? null : ask('park', 90); } if (['rollout', 'parking', 'wantpush', 'cleared', 'hold', 'lineup'].includes(p)) return null;
-      if (!A.home) { if (p !== 'parked' && !c.strip && c.gs > 3 && c.running) A.home = true; else if (!c.strip) return null; } // just arrived: it does not ask to leave again until the aircraft moves off
-      if (!c.running) return null; if (c.strip) return !c.cross && (p === 'taxi' ? A.still > 2 : c.gs < 15) ? ask('takeoff') : null;
-      if (p === 'push') return A.still > 12 && A.t - (A.at.push ?? -1e9) > 25 || c.gs > 3 ? ask('taxi') : null;
-      if (p === 'taxi') return c.hold < 90 && c.gs < 6 ? ask('ready', 45) : null;
-      return can('push') ? ask('push') : ask('taxi');
+    A.t += dt; if (c.wow) { A.sink = 0; return null; } if (['inbound', 'approach', 'final', 'cleared'].includes(c.phase) || A.quiet && A.quiet === c.apt) return null; A.sink = c.vs < -1 && c.agl < 1100 ? A.sink + dt : 0;
+    const want = c.to && c.to === c.apt && c.from !== c.to && c.dist < (c.jet ? 65000 : 30000) || A.sink > 10 && c.dist < 22000; if (!want || !c.options.includes('land') || A.t - A.last < 6 || A.t - A.lastLand < 120) return null; A.last = A.lastLand = A.t; return 'land';
+  };
+  // the airspace ahead: Z is the FS.Airspace, s: { lat, lon, alt (ft), trk (degrees), gs (m/s), vs (ft/s), airports }. Returns { call: airport }, { away: place, turn } or null
+  A.ahead = (Z, s) => {
+    for (let t = 0; t <= 100; t += 10) {
+      const d = s.gs * t / 111320, q = { lat: s.lat + Math.cos(s.trk * DEG) * d, lon: s.lon + Math.sin(s.trk * DEG) * d / Math.cos(s.lat * DEG), alt: s.alt + s.vs * Math.min(t, 60), airports: s.airports }, { zone, nogo } = Z.look(q);
+      if (nogo && A.t - A.warned > 60) { A.warned = A.t; const b = Math.atan2((nogo.lon - s.lon) * Math.cos(s.lat * DEG), nogo.lat - s.lat) / DEG; return { away: nogo.name, turn: wrap180(b - s.trk) > 0 ? 'left' : 'right' }; }
+      if (t <= 80 && zone && !Z.called.has(zone.a.id) && A.t - A.last > 8 && A.t - (A.asked.get(zone.a.id) ?? -1e9) > 60) { A.last = A.t; A.asked.set(zone.a.id, A.t); return { call: zone.a, cls: zone.cls }; }
     }
-    if (['inbound', 'approach', 'final', 'cleared'].includes(p) || A.quiet && A.quiet === c.apt) return null; A.home = false; A.sink = c.vs < -1 && c.agl < 1100 ? A.sink + dt : 0;
-    const there = c.to && c.to === c.apt; if (c.dist > 9000) A.away = c.apt; const local = c.from === c.to;
-    return there && !local && c.dist < (c.jet ? 65000 : 30000) || A.sink > 10 && c.dist < 22000 ? ask('land', 120) : null;
+    return null;
   };
   // what the copilot says back: the instruction without the callsign, the wind and the pleasantries
   const KEY = /(cleared|taxi|hold|line up|climb|descend|heading|contact|cross|push and start|go around|expect|exit|vacate|turn )/i, DROP = /(caution|traffic|radar contact|good day|welcome|marshaller|altimeter \S+$|say )/i;
