@@ -2,7 +2,7 @@
 // Run: node test/types.test.js          (about a minute and a half, four at a time)
 const { execFile } = require('child_process'), path = require('path'), J = f => path.join(__dirname, '..', 'js', f + '.js'); let bad = 0; const chk = (n, ok, x = '') => { if (!ok) { bad++; console.log('FAIL ' + n + ' ' + x); } };
 for (const f of ['math', 'planes', 'trims', 'types', 'physics', 'models', 'airframes', 'crash']) require(J(f)); const ids = Object.keys(FS.TYPES);
-chk('enough types', ids.length >= 130, ids.length); chk('no clash with older ids', new Set(Object.keys(FS.PLANES)).size === Object.keys(FS.PLANES).length);
+chk('enough types', ids.length >= 215, ids.length); chk('no clash with older ids', new Set(Object.keys(FS.PLANES)).size === Object.keys(FS.PLANES).length);
 for (const id of ids) { const P = FS.PLANES[id]; let m; try { m = FS.buildAircraft(id); } catch (e) { chk(id + ' builds', false, e.message); continue; }
   let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], nan = 0, tri = 0; const see = p => { const d = p.v; tri += p.i.length / 3; for (let i = 0; i < d.length; i += 12) for (let k = 0; k < 3; k++) { const x = d[i + k]; if (!Number.isFinite(x)) nan++; lo[k] = Math.min(lo[k], x); hi[k] = Math.max(hi[k], x); } }; for (const k in m.parts) { const p = m.parts[k]; if (p && p.v && p.i) see(p); }
   const t = FS.TYPES[id], w = hi[0] - lo[0]; chk(id + ' has no broken points', nan === 0, nan); chk(id + ' span', w > t.B * .8 && w < t.B * 1.15, `${w.toFixed(1)} m, listed ${t.B}`); chk(id + ' detail', tri > 1500 && tri < 90000, tri);

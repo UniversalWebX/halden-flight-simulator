@@ -12,16 +12,16 @@ territories (`js/earth.js`, built by `tools/build-earth.js`).
 **Real time** keeps the clock in step with Pacific time. The sun is where it really is at your
 location, and the season follows today's date unless you choose summer or winter.
 
-There are 145 aircraft. Twelve have a hand-made model: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boeing 737-800 and 747-400, Airbus A320neo and A380, and three seaplanes. The other 133 are built from their published size, weight, power and speeds:
+There are 231 aircraft. Twelve have a hand-made model: Cessna 172S, Piper J-3 Cub, Cirrus SR22, Extra 300, Citation CJ1, Boeing 737-800 and 747-400, Airbus A320neo and A380, and three seaplanes. The other 219 are built from their published size, weight, power and speeds:
 
-- **Boeing**: 717, 727, 737-200, 737 MAX, 737-900, 757, 767, 777-200, 777-300, 777X, 787-8, 787-9, 787-10, 747-8, 707
-- **Airbus**: A220, A300, A310, A319, A321, A330, A330neo, A340-300, A340-600, A350, A350-1000, Beluga
-- **Other airliners**: MD-11, DC-10, TriStar, MD-80, E175, E190, CRJ900, BAe 146, Tu-154, F100, Concorde
-- **Transports and bombers**: C-17, C-5, An-124, KC-135, KC-46, P-8, E-3, B-52, Tu-160, B-1, B-2
-- **Fighters and jets**: F-16, F-15, F-15EX, F/A-18, F-22, F-35, F-14, F-4, F-5, F-104, F-86, F-117, F-106, A-10, Harrier, A-4, A-6, Typhoon, Rafale, Gripen, Mirage, Tornado, MiG-15, MiG-21, MiG-29, MiG-31, Su-27, Su-57, Su-25, J-20, SR-71, U-2, T-38, Hawk, L-39, T-33, Me 262
-- **Business jets**: G650, Global, Learjet, Phenom, Citation X, Falcon, HondaJet
-- **Propeller aircraft**: C152, C182, PA-28, DA40, Bonanza, Caravan, PC-12, TBM, Baron, DA42, King Air, DC-3, ATR 72, Dash 8, C-130, A400M, P-3, Tu-95, E-2
-- **Warbirds**: P-51, P-47, P-38, P-40, Corsair, Hellcat, Spitfire, Hurricane, Bf 109, Fw 190, Zero, Yak-3, Mosquito, B-17, B-24, B-25, B-29, Lancaster, Texan, Texan II, Tucano
+- **Boeing**: 717, 727, 737-200, 737 MAX, 737-900, 757, 767, 777-200, 777-300, 777X, 787-8, 787-9, 787-10, 747-8, 707, 737-700, 737 MAX 10, 757-300, 767-200, 767-400, 747-200, 747SP
+- **Airbus**: A220, A300, A310, A319, A321, A330, A330neo, A340-300, A340-600, A350, A350-1000, Beluga, A220-100, A318, A320-200, A330-200
+- **Other airliners**: MD-11, DC-10, TriStar, MD-80, E175, E190, CRJ900, BAe 146, Tu-154, F100, Concorde, E195-E2, ERJ-145, CRJ200, CRJ700, DC-9, DC-8, BAC 1-11, VC10, Superjet, C919, Il-62, Il-96, Tu-134, Tu-204
+- **Transports and bombers**: C-17, C-5, An-124, KC-135, KC-46, P-8, E-3, B-52, Tu-160, B-1, B-2, KC-10, C-141, Il-76, Y-20, Tu-22M
+- **Fighters and jets**: F-16, F-15, F-15EX, F/A-18, F-22, F-35, F-14, F-4, F-5, F-104, F-86, F-117, F-106, A-10, Harrier, A-4, A-6, Typhoon, Rafale, Gripen, Mirage, Tornado, MiG-15, MiG-21, MiG-29, MiG-31, Su-27, Su-57, Su-25, J-20, SR-71, U-2, T-38, Hawk, L-39, T-33, Me 262, F-100, F-105, F-111, F-8, A-7, F-2, KF-21, J-10, Tejas, Mirage III, Mirage F1, Viggen, Draken, Jaguar, MiG-17, MiG-19, MiG-23, MiG-25, Su-24, Su-34, Su-35
+- **Business jets**: G650, Global, Learjet, Phenom, Citation X, Falcon, HondaJet, G450, G280, Challenger, Falcon 7X, PC-24, CJ4, Latitude, Hawker
+- **Propeller aircraft**: C152, C182, PA-28, DA40, Bonanza, Caravan, PC-12, TBM, Baron, DA42, King Air, DC-3, ATR 72, Dash 8, C-130, A400M, P-3, Tu-95, E-2, C210, Mooney, Meridian, Porter, Seneca, C310, DA62, 1900D, Saab 340, ATR 42, Q400, C295, An-12, DC-6
+- **Warbirds**: P-51, P-47, P-38, P-40, Corsair, Hellcat, Spitfire, Hurricane, Bf 109, Fw 190, Zero, Yak-3, Mosquito, B-17, B-24, B-25, B-29, Lancaster, Texan, Texan II, Tucano, Wildcat, Bearcat, P-39, Typhoon IB, La-7, Hayate, Stuka, Dauntless, Avenger, Bf 110, He 111, B-26, A-26
 
 They fly to those figures and have working cockpits, but no walkable cabin yet. There are no helicopters.
 
