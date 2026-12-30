@@ -41,9 +41,31 @@
   // ac: aircraft, v: { pitch, roll, rudder } from the player (-1..1). Call each frame after the controls are set. s: memory between frames
   // Holds the pilot back from pulling into a stall, or scraping the tail on the runway. Takes the stick input, gives back what the elevator gets
   FS.guard = function (ac, ele) {
-    const P = ac.P, V = ac.out.ias || 0, al = ac.out.alpha || 0, q = ac.w[1], G = P.guard = P.guard || { tail: FS.tailAngle(P), wing: P.aSt * .86 }; if (V < 12 || Math.abs(ac.euler[0]) > 1.35) return ele;
+    const P = ac.P, V = ac.out.ias || 0, al = ac.out.alpha || 0, q = ac.w[1], G = P.guard = P.guard || { tail: FS.tailAngle(P), wing: P.aSt * .86 }; if (V < 12) return ele;
     const low = ac.out.agl - (P.near || 3) < 9 && ac.euler[0] < .5, top = low ? Math.min(G.tail, V < P.v.r * .93 ? .015 + FS.groundPose(P).pitch * (P.gear[0].p[0] < 0 ? 0 : 1) : G.tail) : 9, a = G.wing - (P.aStF || 0) * (ac.flap || 0); let lim = (a - al) * 7 - q * 1.6; if (low && V < P.v.r * 1.5) lim = Math.min(lim, (top - ac.euler[1]) * 5 - q * 2.2);
     return Math.min(ele, Math.max(lim, -.35)); };
+  // Smooth flying. A key asks for a turn or a climb instead of moving a surface; let go and the aircraft keeps the bank and the path it has.
+  // How hard the surfaces bite is measured once for each type, so a jumbo and a fighter use the same rules.
+  FS.bite = function (P) {
+    if (P.bite) return P.bite; const env = { height: () => 0, normal: () => [0, 0, -1], surface: () => 'grass' }, V = Math.max(P.v.app * 1.35, P.v.climb || 0) * .5144, id = Object.keys(FS.PLANES).find(k => FS.PLANES[k] === P); if (!id) return P.bite = { roll: 6, pitch: 4, qb: 1500, max: .8 };
+    const go = (ail, ele, n) => { const a = new FS.Aircraft(env, id); a.ctl.thr = .4; a.ctl.trim = P.v.trimClimb || 0; a.reset({ n: 0, e: 0, h: 600, hdg: 0, V, pitch: .05 }); Object.assign(a.surf, { ail, ele }); a.ctl.ail = ail; a.ctl.ele = ele; for (let i = 0; i < n; i++) a.step(1 / 240); return a; }, n = 4, z = go(0, 0, n), r = go(.5, 0, n), e = go(0, .25, n), long = go(.6, 0, 240);
+    return P.bite = { roll: Math.max(.3, (r.w[0] - z.w[0]) / (.5 * n / 240)), pitch: Math.max(.2, (e.w[1] - z.w[1]) / (.25 * n / 240)), qb: .5 * 1.156 * V * V, max: Math.abs(long.w[0]) / .6 };
+  };
+  FS.flyHelp = function (ac, v, dt, s) {
+    const c = ac.ctl, o = ac.out, P = ac.P; dt = Math.min(dt, .1); if (o.wow || ac.onWater || ac.crashed || ac.ditch || ac.airTime < .25 || (o.ias || 0) < 14) { s.on = false; return false; }
+    const [bank, th] = ac.euler, [p, q] = ac.w, B = FS.bite(P), wild = B.max > 1.02 && (P.military || P.m0 < 900), big = !wild && P.m0 > 15000, U = Math.max(o.V || 0, 20), path = Math.atan2(-ac.vel[2], Math.hypot(ac.vel[0], ac.vel[1])), dead = x => Math.abs(x) < .05 ? 0 : (x - Math.sign(x) * .05) / .95, R = dead(clamp(v.roll, -1, 1)), Q = dead(clamp(v.pitch, -1, 1));
+    if (!s.on || s.ac !== ac || ac.t < s.t || ac.t - s.t > .5) Object.assign(s, { on: true, ac, bank: Math.abs(bank) < .1 ? 0 : bank, path, rt: 9, qt: 9, Ip: c.ail, Iq: c.ele, pc: p, qc: q, g0: path, gd: 0, got: true, held: true, th }); if (dt > 0) { s.gd += ((path - s.g0) / dt - s.gd) * Math.min(1, dt * 3); s.g0 = path; } s.t = ac.t;
+    const steep = Math.abs(th) > 1.05, k = clamp((o.qb || B.qb) / B.qb, .25, 9), ga = B.roll * k, ge = B.pitch * k, top = Math.min(wild ? 2.4 : 1.05, B.max * Math.sqrt(k) * .92, big ? .42 : 9);
+    // roll: ask for a rate, or keep the bank
+    let pc; if (R) { s.rt = 0; pc = R * top; if (!wild) { const lim = big ? .61 : 1.0; pc = R > 0 ? Math.min(pc, (lim - bank) * 1.5) : Math.max(pc, (-lim - bank) * 1.5); } } else { s.rt += dt; if (s.rt < .3 || steep) { s.bank = bank; pc = 0; } else { if (!s.held) { const b = bank + p * .3; s.bank = Math.abs(b) < .07 ? 0 : b; } let b = s.bank; if (!wild) { const m = big ? .52 : .75; b = s.bank = clamp(b, -m, m); } else if (Math.abs(b) < 1.75) b = s.bank = clamp(b, -1.2, 1.2); pc = clamp((b - bank) * 2, -top * .5, top * .5); } } s.held = !R && s.rt >= .3 && !steep;
+    // pitch: ask for a change of path measured in g, or keep the path. In a turn it adds the pull the turn needs
+    const cb = Math.cos(bank), turn = Math.abs(bank) < 1.25 && !steep ? 9.81 / U * Math.sin(bank) * Math.tan(bank) * Math.cos(path) : 0, up = Math.min(wild ? 1.2 : .30, (wild ? 5 : big ? .8 : 1.5) * 9.81 / U), dn = Math.min(.25, (wild ? 2 : .7) * 9.81 / U);
+    let qc; if (Q) { s.qt = 0; qc = turn + Q * (Q > 0 ? up : dn); if (!wild) { qc = Q > 0 ? Math.min(qc, turn + (.45 - th) * 1.5) : Math.max(qc, turn + (-.35 - th) * 1.5); } } else { s.qt += dt; if (steep || Math.abs(bank) > 1.25 || s.qt < .5 || !s.got && s.qt < 4 && Math.abs(s.gd) > .006) { if (s.qt <= dt * 1.5) s.th = th + q * .25; s.path = path; s.got = false; qc = turn + (steep || Math.abs(bank) > .5 ? 0 : clamp((s.th - th) * 1.4, -.1, .1)); } else { if (!s.got) { s.got = true; s.path = Math.abs(path) < .012 ? 0 : path; } qc = turn + clamp((s.path - path) * .9 * Math.max(cb, .3), -dn * .7, up * .5); } }
+    const soft = Math.min(1, dt * 7); s.pc += (pc - s.pc) * (wild && R && Math.abs(pc) > Math.abs(s.pc) ? Math.min(1, dt * 2.6) : soft); s.qc += (qc - s.qc) * soft; const ep = s.pc - p, eq = s.qc - q, Kp = big ? 2.6 : 4;
+    s.Ip = clamp(s.Ip + ep * Kp * 1.6 / ga * dt, -1, 1); s.Iq = clamp(s.Iq + eq * Kp * 2 / ge * dt, -1, 1); c.ail = clamp(ep * Kp / ga + s.Ip, -1, 1); const want = clamp(eq * Kp / ge + s.Iq, -1, 1); c.ele = FS.guard(ac, want); if (c.ele < want - .01) { s.Iq = Math.min(s.Iq, c.ele + .05); if (!Q) s.path += (Math.min(path, s.path) - s.path) * Math.min(1, dt * .6); /* too slow for this climb: settle for less */ }
+    if (!v.rudder && !steep && Math.abs(bank) < 1.25) c.rud = clamp(c.rud + clamp((9.81 / U * Math.sin(bank) * Math.cos(th) - ac.w[2]) * 2.5, -.4, .4), -1, 1); /* and the tail follows the turn instead of swinging */
+    return true;
+  };
   // the nose-up angle at which the tail meets the runway, a little under
   FS.tailAngle = P => { const m = P.gear[1].p, t = (P.hull || []).filter(h => h[3] === 'tail').map(h => Math.atan2(m[2] - h[2], m[0] - h[0])); return clamp(Math.min(...t, .30) * .8, .10, .24); };
   FS.seaHelp = function (ac, v, dt, s) {
