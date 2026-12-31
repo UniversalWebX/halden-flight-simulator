@@ -53,13 +53,13 @@
 
     // --- runways in use: into wind, landing on one and leaving from another when there are parallels
     active() {
-      if (this.act && this.t - this.act.t < 30) return this.act; const w = this.env.wind(), E = this.a.ends, paved = E.some(e => e.strip.surf === 0 && e.len > 1100), old = this.act, sc = e => Math.min(e.len, 3300) + Math.cos((w.dir - e.hdg) * DEG) * w.kt * 75 - (paved && e.strip.surf ? 1800 : 0) + (e.strip.ils ? 150 : 0) + (old && (old.dep === e || old.arr === e) ? 400 : 0) - e.k; const best = E.reduce((b, e) => !b || sc(e) > sc(b) ? e : b, null);
+      if (this.act && this.t - this.act.t < 30) return this.act; const w = this.env.wind(), E = this.shut ? this.a.ends.filter(e => !this.shut.has(e)) : this.a.ends, paved = E.some(e => e.strip.surf === 0 && e.len > 1100), old = this.act, sc = e => Math.min(e.len, 3300) + Math.cos((w.dir - e.hdg) * DEG) * w.kt * 75 - (paved && e.strip.surf ? 1800 : 0) + (e.strip.ils ? 150 : 0) + (old && (old.dep === e || old.arr === e) ? 400 : 0) - e.k; const best = E.reduce((b, e) => !b || sc(e) > sc(b) ? e : b, null);
       const par = E.filter(e => e === best || Math.abs(wrap180(e.hdg - best.hdg)) < 8 && e.len >= 1500 && e.strip.surf === 0 && !crossing(e.strip, best.strip)).sort((p, q) => q.len - p.len); return this.act = { t: this.t, dep: par[0], arr: par[1] || par[0], par };
     }
     pick(f, kind, want) { if (want) { const e = this.a.ends.find(x => x.id === want) || this.a.ends.find(x => x.id.replace(/[LRC]$/, '') === want.replace(/[LRC]$/, '')); if (e) return e; } const A = this.active(), e = kind === 'arr' ? A.arr : A.dep; return e.len >= needOf(f) ? e : [...A.par].sort((p, q) => q.len - p.len)[0]; }
     inUse(s) { const A = this.active(); if (A.dep.strip === s || A.arr.strip === s) return true; for (const [id, q] of this.S) if (q.end && q.end.strip === s && ['hold', 'lineup', 'cleared', 'approach', 'final'].includes(q.phase)) return true; return false; }
     // aircraft on the ground on this runway or one crossing it
-    occupants(strip, not) { const L = []; for (const f of this.F.values()) { if (f === not || !f.wow || f.gone) continue; for (const s of this.a.strips) if ((s === strip || this.conflict(s, strip)) && this.onStrip(s, f, this.waiting(f) ? -3 : 8)) { L.push(f); break; } } return L; }
+    occupants(strip, not) { const L = []; for (const f of this.F.values()) { if (f === not || !f.wow || f.gone) continue; for (const s of this.a.strips) if ((s === strip || this.conflict(s, strip) && f.gs > 18) && this.onStrip(s, f, this.waiting(f) ? -3 : 8)) { L.push(f); break; } } return L; }
     waiting(f) { return f.gs < 14 && ['hold', 'taxi', 'parking', 'parked', 'wantpush', 'push'].includes(this.S.get(f.id).phase); } // near a runway edge, but told to stay off it
     conflict(p, q) { const k = p.k * 100 + q.k; this.cf = this.cf || {}; return this.cf[k] ?? (this.cf[k] = crossing(p, q)); }
 
@@ -180,7 +180,7 @@
     vector(f, s) {
       const c = f.clr, e = s.end, r = this.rel(e, f), me = this.me(f), h = e.hdg * DEG, big = this.gate(f) > 10000, gate = this.gate(f), trk = f.gs > 20 ? f.trk ?? f.hdg : f.hdg, ang = wrap180(trk - e.hdg), el = this.a.elev, ch = 'approach', quiet = !this.towered && !this.radio && f.ai, vec = s.at.vec ?? -99;
       const cap = Math.round(ft(el + r.out * .0524) / 100) * 100, base = Math.round(ft(el + gate * .0524) / 100) * 100;
-      if (r.out > (big ? 4200 : 2200) && r.out < gate * 1.7 && Math.abs(r.x) < 350 + r.out * .10 && Math.abs(ang) < 42 && f.alt < el + r.out * .078 + 420 && (s.delay < 18 || s.emerg)) {
+      if (r.out > (big ? 4200 : 2200) && r.out < gate * 1.7 && Math.abs(r.x) < 350 + r.out * .10 && Math.abs(ang) < 42 && f.alt < el + r.out * .078 + 420 && (s.delay < 18 || s.emerg || f.ai && r.out < 13000)) { /* airliners settled on final carry on: the runway check decides at the end */
         if (this.pending(f, 'app')) return; const alt = Math.max(Math.min(base, Math.max(cap, Math.round((ft(el) + 900) / 100) * 100)), Math.round((ft(el) + 900) / 100) * 100), fx = () => { s.phase = 'approach'; c.approach = true; c.goaround = false; c.hdg = null; c.alt = alt * FT; s.told = 0; }; if (quiet) { fx(); this.talk(f, 'app', 4, [{ pilot: 1, ch, text: `${this.all}, ${me}, ${Math.max(1, Math.round(r.out / NM))} mile final, ${rwT(e.id)}, ${this.short}.` }]); return; }
         this.talk(f, 'app', s.emerg ? 0 : 2, [{ ch, text: `${me}, ${Math.max(1, Math.round(r.out / NM))} miles from the runway, maintain {a:${alt}} until established, cleared ${e.strip.ils ? 'ILS' : 'visual'} ${rwT(e.id)} approach.`, fx }, f.ai ? { pilot: 1, ch, opt: 1, text: `Cleared approach ${rwT(e.id)}, ${me}.` } : null]); return;
       }
