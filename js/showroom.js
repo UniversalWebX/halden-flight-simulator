@@ -3,7 +3,7 @@
 (function () {
   if (typeof document === 'undefined' || !FS.Renderer) return; const { m4, v3, clamp, DEG } = FS, G = FS.GLSL, KEEP = 28;
   // what a card is painted in unless it is the one you picked: an airline that flies the type
-  const WEAR = { ACA: 'b77w b789 a333 b788 dh8 bcs3 e190', WJA: 'b73m', SWA: 'b738 b732 b737', UAL: 'b772 b763 b78x b764 b753', DAL: 'a332 dc9 b739 a339 a359 b717 md80', AAL: 'b762 a321 b752 e170 crj9', FDX: 'md11 dc10', UPS: 'b748', DLH: 'b742 a343 b744 a346', BAW: 'a318 vc10 ba11 a388 a35k conc', JBU: 'a320 a20c bcs1', FFT: 'a319' }, wear = {}; for (const a in WEAR) for (const id of WEAR[a].split(' ')) wear[id] = a;
+  const WEAR = { ACA: 'b77w b789 a333 b788 dh8 bcs3 e190', WJA: 'b73m', SWA: 'b738 b732 b737', UAL: 'b772 b763 b78x b764 b753', DAL: 'a332 dc9 b739 a339 a359 b717 md80 bcs1', AAL: 'b762 a321 b752 e170 crj9', FDX: 'md11 dc10', UPS: 'b748', DLH: 'b742 a343 b744 a346', BAW: 'a318 vc10 ba11 a388 a35k conc', JBU: 'a20c', FFT: 'a320 a319' }, wear = {}; for (const a in WEAR) for (const id of WEAR[a].split(' ')) wear[id] = a;
   const V = FS.Showroom = { on: false, dead: false, drawn: 0, wear, cards: new Map() };
   // the full light and weather code is for the world outside: a plain studio sky does here
   const STUB = `uniform vec3 u_cam, u_sun, u_sunC, u_amb; uniform sampler2D u_noise; uniform vec4 u_sc; const float PI = 3.14159265;

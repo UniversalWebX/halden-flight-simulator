@@ -87,6 +87,41 @@
     return O;
   }
   // rng: () => 0..1. airport: an airport object or id. kind: 'dep' or 'arr'. airline: optional id to insist on. Returns null where no airliner can operate
+  // Which airliners each airline flies or used to fly, its regional partners included. (`fleet` above is only what the computer's traffic uses.)
+  const FLIES = {
+    ACA: 'b73m b788 b789 b77w b772 a20c a319 a321 a333 bcs3 dh8d e170 e190 crj9 crj2 b744 b742 b762 b763 b727 b732 a343 dc8 dc9 l101',
+    WJA: 'b73m b738 b737 b789 b763 dh8d b732',
+    POE: 'e295 e95e dh8d',
+    TSC: 'a321 a332 a333 a310 l101 b752 b738',
+    FLE: 'b73m b738',
+    AAL: 'b738 b73m b772 b77w b788 b789 a319 a20c a321 e170 e190 e145 crj2 crj7 crj9 b752 b762 b763 a306 a332 a333 md80 md11 dc10 b727 b703 b74s ba11 f100 b461',
+    DAL: 'b717 b738 b739 b752 b753 b763 b764 a319 a20c a321 a332 a333 a339 a359 bcs1 bcs3 e170 crj2 crj7 crj9 e145 b744 b772 b737 b732 b762 b727 md80 md11 l101 dc8 dc9 dc10 a310',
+    UAL: 'b737 b738 b739 b73m b752 b753 b763 b764 b772 b77w b788 b789 b78x a319 a20c a321 e170 e145 crj2 crj7 b744 b742 b74s b727 b732 b762 dc8 dc10',
+    SWA: 'b737 b738 b73m b732 b727',
+    ASA: 'b737 b738 b739 b73m b789 e170 a319 a20c a321 md80 b727 b732 dh8d crj7',
+    JBU: 'a20c a321 bcs3 e190',
+    FFT: 'a320 a20c a321 a319 a318 b732',
+    HAL: 'b717 a332 a321 b789 b763 dc9 dc8 dc10',
+    AAY: 'a20c a319 b73m md80 b752',
+    AMX: 'b738 b73m b737 b788 b789 e170 e190 e145 b752 b762 b763 b772 dc8 dc9 dc10 md80',
+    VOI: 'a320 a20c a319 a321',
+    VIV: 'a320 a20c a321',
+    BAW: 'a319 a320 a20c a321 a388 a35k b772 b77w b788 b789 b78x e190 e170 a318 b744 b742 b752 b763 b732 b703 vc10 ba11 l101 dc10 b461',
+    DLH: 'a319 a320 a20c a321 a333 a332 a343 a346 a359 a388 b744 b748 b789 crj9 e190 a306 a310 b703 b727 b732 b742 dc10 crj2 crj7 b461',
+    AFR: 'a318 a319 a20c a332 a359 bcs3 b772 b77w b789 e170 e190 a388 a343 a310 b744 b742 b732 b727 b703 crj7 e145',
+    KLM: 'b737 b738 b739 a321 a332 a333 b772 b77w b789 b78x e170 e190 e295 e95e b744 b742 b763 a310 dc8 dc9 dc10 md11 f100',
+    UAE: 'a388 b77w b772 a359 a332 a343 a310 a306 b727',
+    QTR: 'a388 a359 a35k a332 a333 b77w b772 b788 b789 a20c b73m b748 a346 a319 a306 b727',
+    SIA: 'a388 a359 b78x b73m b738 b77w b772 b744 b742 a333 a343 a310 b752 b727 b703 dc10 b732',
+    ANA: 'b738 b763 b772 b77w b788 b789 b78x a320 a321 a388 dh8d b744 b742 a20c l101 b727 b732 b762 b737',
+    JAL: 'b738 b763 b788 b789 b772 b77w a359 a35k e170 e190 b744 b742 b762 dc8 dc10 md11 a306 b727',
+    QFA: 'a388 b738 a332 a333 b789 a321 dh8d b717 bcs3 e190 b744 b742 b74s b763 b762 b703',
+    CPA: 'a333 a359 a35k b77w a321 b744 b748 b742 a343 a346 l101 b703',
+    THY: 'a319 a20c a321 a332 a333 a359 b738 b739 b73m b77w b789 a343 a310 b727 dc9 dc10',
+    FDX: 'b752 b763 b772 md11 dc10 b727 a306 a310 b742',
+    UPS: 'b752 b763 a306 b744 b748 md11 b727 b742 dc8'
+  }; for (const k in FLIES) FLIES[k] = new Set(FLIES[k].split(' '));
+  FS.flies = (air, type) => !air || !FLIES[air] || FLIES[air].has(type); FS.fliers = type => FS.AIRLINES.filter(a => FLIES[a.id] && FLIES[a.id].has(type));
   FS.newFlight = function (rng, airport, kind = 'dep', airline) {
     const home = info(typeof airport === 'string' ? airport : airport.id); if (!home) return null; const all = []; for (const al of FS.AIRLINES) if (!airline || al.id === airline) { const O = option(al, home), w = Math.min(6, O.length) * (al.id === 'ACA' ? 2.4 : al.id === 'WJA' ? 1.5 : 1) * (al.net.hubs.includes(home.id) ? 2 : 1); if (O.length) all.push([al, O, w]); } if (!all.length) return null;
     const draw = (L, w) => { let s = 0; for (const x of L) s += w(x); let q = rng() * s; for (const x of L) if ((q -= w(x)) <= 0) return x; return L[L.length - 1]; }, [al, O] = draw(all, x => x[2]), [type, other] = draw(O, x => x[2]);
