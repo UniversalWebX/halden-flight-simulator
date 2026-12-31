@@ -9,7 +9,7 @@
   class ATC {
     constructor(world, ends) { this.W = world; this.ends = ends; this.out = () => { }; this.reset(); }
     reset() { this.phase = 'idle'; this.rw = null; this.dest = null; this.q = []; this.t = 0; this.last = {}; this.clear = null; this.tg = false; this.emerg = false; this.said = ''; }
-    call(P, reg) { if (P.liner) { const n = reg.replace(/\D/g, '') || P.short.replace(/\D/g, ''), w = P.id === 'a388' ? ' super' : P.id === 'b744' ? ' heavy' : ''; return `{c:Halden ${n}${w}|Halden ${digits(n)}${w}}`; } const s = reg.replace(/^N/, ''); return `{c:N${s}|November ${digits(s)}}`; }
+    call(P, reg) { if (P.liner) { const n = reg.replace(/\D/g, '') || P.short.replace(/\D/g, ''), w = P.id === 'a388' ? ' super' : (FS.WIDE ? FS.WIDE.has(P.id) : P.id === 'b744') ? ' heavy' : ''; return `{c:Halden ${n}${w}|Halden ${digits(n)}${w}}`; } const s = reg.replace(/^N/, ''); return `{c:N${s}|November ${digits(s)}}`; }
     say(who, text, wait = .6) { this.q.push({ who, text, at: this.t + wait + (this.q.length ? 1.5 * this.q.length : 0) }); }
     you(text) { this.out({ who: 'You', text: show(text), speech: speak(text), me: true }); }
     // runway into wind, longest first when calm

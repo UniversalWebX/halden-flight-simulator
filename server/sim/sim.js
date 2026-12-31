@@ -16,7 +16,7 @@
   // What controllers call a pilot: an airline flight, or a Canadian registration made from the pilot's number and name
   function callsign(p) {
     const air = p.air && (FS.AIRLINES || []).find(a => a.id === p.air), h = hash(p.name + '/' + p.id), P = (FS.PLANES || {})[p.type] || {};
-    if (air || P.liner) { const n = String(100 + h % 800), nm = air ? air.call || air.name : 'Halden', w = p.type === 'a388' ? ' Super' : p.type === 'b744' ? ' Heavy' : ''; return { show: (air ? air.name : 'Halden') + ' ' + n + w, say: nm + ' ' + n.split('').map(d => DIG[+d]).join(' ') + w }; }
+    if (air || P.liner) { const n = String(100 + h % 800), nm = air ? air.call || air.name : 'Halden', w = p.type === 'a388' ? ' Super' : (FS.WIDE ? FS.WIDE.has(p.type) : p.type === 'b744') ? ' Heavy' : ''; return { show: (air ? air.name : 'Halden') + ' ' + n + w, say: nm + ' ' + n.split('').map(d => DIG[+d]).join(' ') + w }; }
     const L = [h % 26, (h >>> 6) % 26, (h >>> 12) % 26]; return { show: 'C-G' + L.map(i => String.fromCharCode(65 + i)).join(''), say: 'Golf ' + L.map(i => ABC[i]).join(' ') };
   }
 
