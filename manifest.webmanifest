@@ -1,7 +1,7 @@
 {
   "name": "Halden Flight Simulator",
   "short_name": "Halden",
-  "start_url": "./",
+  "start_url": "game.html",
   "display": "fullscreen",
   "background_color": "#0b0d11",
   "theme_color": "#0b0d11",

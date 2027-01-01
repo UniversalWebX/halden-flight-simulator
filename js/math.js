@@ -1,4 +1,4 @@
-// Shared namespace + small maths helpers. Classic scripts so index.html works by double-click (file://).
+// Shared namespace + small maths helpers. Classic scripts so game.html works by double-click (file://).
 var FS = globalThis.FS = globalThis.FS || {};
 function mathModule(FS) {
   const clamp = (x, a, b) => x < a ? a : x > b ? b : x;

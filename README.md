@@ -1,6 +1,7 @@
 # Halden Flight Simulator
 
-A flight simulator that runs in Chrome, Edge or Firefox. Nothing to install: open `index.html`.
+A flight simulator for Windows and Android (see `apps/`). `index.html` is the shop page shown on the website, with its pictures in `shop/`.
+To run the game while working on it, open `game.html` in Chrome, Edge or Firefox. On the website that page sends people to the shop.
 
 ## Maps
 
@@ -27,7 +28,7 @@ They fly to those figures and have working cockpits, but no walkable cabin yet. 
 
 ## Yoke setup
 
-1. Plug in the yoke (and throttle quadrant or rudder pedals) and open `index.html`.
+1. Plug in the yoke (and throttle quadrant or rudder pedals) and start the game.
 2. Press a button on the yoke, then move every control once. Browsers hide controllers until you press something.
 3. That is all: the controls learn their own range as you use them. **Controls**, then **Auto-calibrate**, does it in one go.
    **Step by step** lets you choose which lever does what.
