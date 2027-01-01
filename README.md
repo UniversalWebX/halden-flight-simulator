@@ -107,6 +107,7 @@ you. Turn this off with **Airspace rules and fines** in Settings. These rules ar
 - `js/clock.js`: Pacific time and seasons
 - `js/shaders.js`, `js/render.js`, `js/models.js`: graphics
 - `js/input.js`: yoke, pedals, keyboard, calibration
+- `js/touch.js`: phones and tablets: stick, throttle, rudder and buttons on the screen, and their layout. Settings, **Touch controls** turns them on or off
 - `js/panel.js`, `js/audio.js`, `js/main.js`: instruments, sound, main loop
 
 - `js/atc.js`, `js/radio.js`: air traffic control and its screen

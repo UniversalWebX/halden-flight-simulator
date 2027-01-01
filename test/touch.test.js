@@ -1,0 +1,10 @@
+// Phones: no message may ask for a keyboard key, and the page carries what the touch controls need.  Run: node test/touch.test.js
+const fs = require('fs'), path = require('path'), R = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'); let bad = 0; const chk = (n, v, d = '') => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (v ? '' : ' ' + JSON.stringify(d))); };
+globalThis.window = globalThis; require('../js/math.js'); FS.Input = { keys: {}, held: {}, v: { roll: 0, pitch: 0, rudder: 0, throttle: null }, src: {} }; globalThis.screen = { width: 390, height: 844 }; require('../js/touch.js'); const T = FS.Touch;
+chk('words are left alone without a touch screen', T.words('Press Space to continue.') === 'Press Space to continue.'); T.on = true;
+const KEY = /\b(?:[Pp]ress|[Hh]old|[Tt]ap) (?:[A-Z]\b|Tab|Space|Esc|Enter|F\d|`)|\b[Hh]it [A-Z]\b|\((?:Esc|Tab|Enter|Space|F\d+|`)\)|\bF2\b|W A S D|arrow keys/, L = [];
+for (const f of ['main', 'speech', 'voice', 'dispatch', 'desk', 'aboard', 'cabinwalk', 'combat', 'rescue', 'docks', 'autoatc', 'cockpit']) for (const line of R('js/' + f + '.js').split('\n')) { if (/const KEYHELP/.test(line)) continue; const code = line.replace(/\/\*.*?\*\//g, '').replace(/^\s*\/\/.*$/, ''); for (const m of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)) { const t = m[1] ?? m[2]; if (KEY.test(t) && !/^F\d$/.test(t)) { const w = T.words(t); if (KEY.test(w)) L.push([f, w.slice(0, 160)]); } } }
+chk('no message asks for a key on a phone', !L.length, L);
+const H = R('index.html'); for (const id of ['hud', 'job', 'rlog', 'chip', 'crew', 'war', 'coms', 'mic', 'paused', 'g-touch', 'g-stick']) chk('page has #' + id, H.includes(`id="${id}"`)); chk('touch.js loads after input.js and before main.js', H.indexOf('js/input.js') < H.indexOf('js/touch.js') && H.indexOf('js/touch.js') < H.indexOf('js/main.js'));
+const M = JSON.parse(R('manifest.webmanifest')); chk('icons for the Home Screen exist', M.icons.every(i => fs.existsSync(path.join(__dirname, '..', i.src))), M.icons);
+console.log(bad ? bad + ' failed' : 'all ok'); process.exit(bad ? 1 : 0);

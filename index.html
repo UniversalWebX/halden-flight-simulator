@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
+<meta name="theme-color" content="#0b0d11"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Halden">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png">
 <title>Halden Flight Simulator</title>
 <link rel="stylesheet" href="style.css">
 <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin><link rel="preconnect" href="https://s3.amazonaws.com" crossorigin><link rel="preconnect" href="https://elevation-tiles-prod.s3.amazonaws.com" crossorigin>
@@ -39,7 +41,7 @@
 <div id="ask" role="alertdialog" aria-labelledby="ask-t" hidden><p id="ask-t"></p><div class="row"><button id="ask-y" class="main">Accept (Enter)</button><button id="ask-n">Decline</button></div></div>
 <div id="toast" role="status"></div>
 <div id="cine" hidden><i id="cine-f"></i><div id="cine-x"><b id="cine-t"></b><span id="cine-s"></span></div><button id="cine-k">Skip</button></div>
-<div id="paused" hidden>Paused. Press Space to continue.</div>
+<div id="paused" hidden><p>Paused<span class="kbd">. Press Space to continue.</span></p></div>
 
 <section id="debrief" hidden><h2 id="d-title"></h2><p id="d-text"></p><dl id="d-list"></dl><div class="row"><button id="d-go">Keep flying</button><button id="d-again" class="main">Fly again</button><button id="d-menu">Menu</button></div></section>
 
@@ -105,6 +107,8 @@
   </div>
   <div class="pane" id="t-set" hidden>
     <label class="f">Graphics quality<select id="g-q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option><option value="3">Ultra</option></select></label>
+    <label class="f">Touch controls<select id="g-touch"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select></label>
+    <label class="c"><input type="checkbox" id="g-stick">Touch stick: push up to climb</label>
     <label class="c"><input type="checkbox" id="g-pace">Keep it smooth: lower the resolution a little when the computer falls behind</label>
     <label class="f">Sound volume <output id="o-vol"></output><input id="g-vol" type="range" min="0" max="1" step=".05"></label>
     <label class="f">Field of view <output id="o-fov"></output><input id="g-fov" type="range" min="45" max="85"></label>
@@ -133,6 +137,6 @@
 <div id="load"><h1><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 74" class="logo" role="img" aria-label="Halden Flight Simulator"><g fill="#fff"><path d="M0 18h10v15h30V18h10v40H40V42H10v16H0z"/><path d="M60 58 82 18h11l22 40h-12L87.500 29 71.500 58z"/><path d="M125 18h10v31h33v9h-43z"/><path d="M177 18h31c11 0 17 6 17 16v8c0 10-6 16-17 16h-31v-9h30c5 0 8-2 8-7v-8c0-5-3-7-8-7h-30z"/><path d="M237 18h42v9h-42zM237 33.500h38v9h-38zM237 49h42v9h-42z"/><path d="M291 18h11l22 21-6 6.500-17-16v28.500h-10z"/><path d="M288 71C330 52 368 28 420 3 372 30 338 52 312 71c-6 1-17 1-24 0z"/></g></svg></h1><div class="bar"><i id="l-bar"></i></div><p id="l-txt">Building terrain</p><p id="l-sub" role="status"></p></div>
 <div id="credit">© OpenStreetMap contributors</div>
 <script src="js/math.js"></script><script src="js/clock.js"></script><script src="js/planes.js"></script><script src="js/trims.js"></script><script src="js/shapes.js"></script><script src="js/types.js"></script><script src="js/physics.js"></script><script src="js/systems.js"></script><script src="js/flightplan.js"></script><script src="js/weather.js"></script><script src="js/world.js"></script><script src="js/mvt.js"></script><script src="js/stream.js"></script><script src="js/layout.js"></script><script src="js/canada.js"></script><script src="js/near.js"></script><script src="js/geo.js"></script><script src="js/shaders.js"></script><script src="js/models.js"></script><script src="js/airframes.js"></script><script src="js/cabin-small.js"></script><script src="js/seaplanes.js"></script><script src="js/crash.js"></script><script src="js/render.js"></script><script src="js/city.js"></script><script src="js/airlines.js"></script><script src="js/fleet.js"></script><script src="js/apron.js"></script><script src="js/fx.js"></script><script src="js/wake.js"></script><script src="js/atc.js"></script><script src="js/gate.js"></script><script src="js/people.js"></script><script src="js/hands.js"></script><script src="js/docks.js"></script><script src="js/traffic.js"></script><script src="js/control.js"></script><script src="js/sim.js"></script><script src="js/radio.js"></script><script src="js/autoatc.js"></script><script src="js/career.js"></script><script src="js/airspace.js"></script><script src="js/intro.js"></script>
-<script src="js/rescue.js"></script><script src="js/combat.js"></script><script src="js/live.js"></script><script src="js/desk.js"></script><script src="js/dispatch.js"></script><script src="js/deck.js"></script><script src="js/interior.js"></script><script src="js/cabin.js"></script><script src="js/cabinlife.js"></script><script src="js/cabinwalk.js"></script><script src="js/aboard.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/sky.js"></script><script src="js/breakup.js"></script><script src="js/comms.js"></script><script src="js/speech.js"></script><script src="js/cockpit.js"></script><script src="js/voice.js"></script><script src="js/bigmap.js"></script><script src="js/showroom.js"></script><script src="js/main.js"></script>
+<script src="js/rescue.js"></script><script src="js/combat.js"></script><script src="js/live.js"></script><script src="js/desk.js"></script><script src="js/dispatch.js"></script><script src="js/deck.js"></script><script src="js/interior.js"></script><script src="js/cabin.js"></script><script src="js/cabinlife.js"></script><script src="js/cabinwalk.js"></script><script src="js/aboard.js"></script><script src="js/panel.js"></script><script src="js/input.js"></script><script src="js/touch.js"></script><script src="js/audio.js"></script><script src="js/net.js"></script><script src="js/sky.js"></script><script src="js/breakup.js"></script><script src="js/comms.js"></script><script src="js/speech.js"></script><script src="js/cockpit.js"></script><script src="js/voice.js"></script><script src="js/bigmap.js"></script><script src="js/showroom.js"></script><script src="js/main.js"></script>
 </body>
 </html>

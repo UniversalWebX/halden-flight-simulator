@@ -59,6 +59,7 @@
       // buttons
       I.held = {}; I.lastBtn = null; for (const p of I.pads()) p.buttons.forEach((b, i) => { const k = p.id + '#' + i, was = I.prevBtn[k]; I.prevBtn[k] = b.pressed; if (b.pressed && was === false) I.lastBtn = { id: p.id, btn: i }; for (const a in I.btn) { const m = I.btn[a]; if (m && m.id === p.id && m.btn === i && b.pressed) { I.held[a] = true; if (was === false && !I.capture) I.pressed.push(a); } } });
       if (I.capture && I.lastBtn) { const c = I.capture; I.capture = null; for (const a in I.btn) if (I.btn[a] && I.btn[a].id === I.lastBtn.id && I.btn[a].btn === I.lastBtn.btn) delete I.btn[a]; I.btn[c.action] = I.lastBtn; I.save(); c.done(); }
+      if (FS.Touch) FS.Touch.feed(dt); // the controls on a phone's screen
     },
     rearm() { I.live = {}; },
     take() { const p = I.pressed; I.pressed = []; return p; },
