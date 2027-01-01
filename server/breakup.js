@@ -1,5 +1,5 @@
 // Works out how aircraft break up. The physics is the game's own js/crash.js. If memory is short it says so, and the game works that crash out itself.
-const LIMIT = (+process.env.CRASH_MB || 420) * 1048576, SITES = (process.env.SITES || 'https://halden-flight-simulator.onrender.com').split(','), from = o => !!o && (SITES.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
+const LIMIT = (+process.env.CRASH_MB || 420) * 1048576, SITES = (process.env.SITES || 'https://halden-flight-simulator.onrender.com').split(','), from = o => !!o && (SITES.includes(o) || o === 'app://halden' || o === 'https://game.halden.invalid' /* the Windows and Android apps */ || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
 const C = () => globalThis.FS && FS.Crash, tight = () => process.memoryUsage.rss() > LIMIT; let work = 0, at = Date.now();
 exports.ready = () => !!C(); exports.busy = () => { const t = Date.now(); work = Math.max(0, work - (t - at) * .3); at = t; return !C() || work > 1500 || tight(); }; // never more than about a third of the processor
 exports.solve = d => { const o = C() && C().clean(d); if (!o) return null; const t = Date.now(); try { return C().solve(o); } catch (e) { console.log('crash: ' + e.message); return null; } finally { work += Date.now() - t; } };

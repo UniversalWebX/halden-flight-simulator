@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' version '8.13.0' }
+// The signing key is not in the repository. Give its place and password with -PkeyFile= and -PkeyPass=
+def keyed = project.hasProperty('keyFile')
+android {
+  namespace 'com.universalwebx.halden'
+  compileSdk 35
+  defaultConfig { applicationId 'com.universalwebx.halden'; minSdk 26; targetSdk 35; versionCode 1; versionName '1.0.0' }
+  if (keyed) signingConfigs { release { storeFile file(keyFile); storePassword keyPass; keyAlias 'halden'; keyPassword keyPass } }
+  buildTypes { release { minifyEnabled false; if (keyed) signingConfig signingConfigs.release } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  androidResources { ignoreAssetsPattern '!.git:!.game' }
+  lint { checkReleaseBuilds false }
+}
+// the game's own files, copied in before every build
+tasks.register('game', Exec) { workingDir rootDir; commandLine 'node', '../files.js', 'android', 'app/src/main/assets/game' }
+preBuild.dependsOn 'game'

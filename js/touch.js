@@ -74,7 +74,7 @@
   // --- full screen hides the address bar. An iPhone can only do it from the Home Screen
   T.full = async side => { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; if (document.fullscreenElement && side) { try { await document.exitFullscreen(); } catch (e) { } return; } if (!f) { if (side) H.toast(navigator.standalone ? 'This is already full screen' : 'For full screen, use Share, then Add to Home Screen', 5); return; } try { await f.call(d, { navigationUI: 'hide' }); if (side && screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (e) { } };
   let lock = null; const awake = async () => { if (!T.on || lock || document.hidden || !navigator.wakeLock) return; try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (e) { } };
-  T.began = () => { if (!T.on) return; sheet(false); if (T.small()) T.full(false); awake(); if (T.small() && innerHeight > innerWidth && !T.told) { T.told = true; setTimeout(() => H.toast('Turn your phone sideways for a wider view', 4), 9000); } };
+  T.began = () => { if (!T.on) return; sheet(false); if (T.small() && !window.HALDEN_APP) T.full(false); awake(); if (T.small() && innerHeight > innerWidth && !T.told) { T.told = true; setTimeout(() => H.toast('Turn your phone sideways for a wider view', 4), 9000); } };
 
   // --- read by input.js before anything uses the controls
   const keyOf = { KeyW: 0, KeyS: 0, KeyA: 0, KeyD: 0 }; const walk = on => { walking = on; for (const k in keyOf) I.keys[k] = false; };
@@ -89,7 +89,7 @@
   T.tick = () => {
     if (!T.on) return; const st = H.state(), ac = H.ac(), fly = st === 'fly' && !H.busy(), cab = H.cabin(), c = ac.ctl; if (root.hidden === fly) { root.hidden = !fly; if (!fly) { T.letGo(); sheet(false); } } if (!fly) return; if ($('atc-talk') && $('atc-talk').parentNode !== U.R) { shift($('atc-talk'), U.R); $('atc-talk').textContent = 'Hold to talk to ATC'; U.R.append(U.voice); }
     if (root.classList.contains('cab') !== !!cab) root.classList.toggle('cab', !!cab); hide(U.use, !cab); const pct = Math.round(c.thr * 100), t = c.rev ? 'REV' : pct + '%'; if (U.pct.textContent !== t) { U.pct.textContent = t; U.fill.style.height = pct + '%'; U.thr.setAttribute('aria-valuenow', pct); } lit(U.thr, !!c.rev);
-    hide(U.start, !!cab || ac.running || !!ac.crashed || H.mirror()); text(U.start, startT > 0 ? 'Starting… tap to stop' : 'Start engine'); hide(U.gear, !ac.P.retract); hide(U.sb, !ac.P.brakeCD); hide(U.fd, ac.P.flaps.length < 2); hide(U.fu, ac.P.flaps.length < 2); hide(U.swap, !FS.Net.crew); hide(U.voice, FS.Net.state !== 'on');
+    hide(U.start, !!cab || ac.running || !!ac.crashed || H.mirror()); text(U.start, startT > 0 ? 'Starting… tap to stop' : 'Start engine'); hide(U.gear, !ac.P.retract); hide(U.sb, !ac.P.brakeCD); hide(U.fd, ac.P.flaps.length < 2); hide(U.fu, ac.P.flaps.length < 2); hide(U.swap, !FS.Net.crew); hide(U.full, !!window.HALDEN_APP); hide(U.voice, FS.Net.state !== 'on');
     lit(U.gear, ac.P.retract && !!c.gear); lit(U.sb, !!c.speedbrake); lit(U.pk, !!c.park); lit(U.ll, !!H.landing()); text(U.walk, cab ? 'Pilot seat' : 'Walk in the cabin');
   };
 

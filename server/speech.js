@@ -2,7 +2,7 @@
 // Off unless the server has a GROQ_API_KEY setting. The key never leaves the server. Recordings and words are passed on, never stored or logged.
 const BASE = process.env.GROQ_BASE || 'https://api.groq.com/openai/v1', KEY = () => process.env.GROQ_API_KEY || '', SITES = (process.env.SITES || 'https://halden-flight-simulator.onrender.com').split(','), VOICES = ['austin', 'daniel', 'troy', 'hannah', 'diana', 'autumn'], TYPES = { webm: 'webm', ogg: 'ogg', mp4: 'm4a', wav: 'wav', mpeg: 'mp3' };
 const ips = new Map(), cache = new Map(); let rest = { hear: 0, say: 0 }, bytes = 0;
-const from = o => !!o && (SITES.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
+const from = o => !!o && (SITES.includes(o) || o === 'app://halden' || o === 'https://game.halden.invalid' /* the Windows and Android apps */ || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o));
 // at most 10 requests a minute and 80 a day from one address
 const allow = ip => { const now = Date.now(); let r = ips.get(ip); if (!r) { if (ips.size > 5000) ips.clear(); ips.set(ip, r = { m: 0, mt: now, d: 0, dt: now }); } if (now - r.mt > 60000) { r.m = 0; r.mt = now; } if (now - r.dt > 864e5) { r.d = 0; r.dt = now; } if (r.m >= 10 || r.d >= 80) return false; r.m++; r.d++; return true; };
 const body = (q, max) => new Promise((yes, no) => { const L = []; let n = 0; q.on('data', b => { n += b.length; if (n > max) { no(new Error('big')); q.destroy(); } else L.push(b); }); q.on('end', () => yes(Buffer.concat(L))); q.on('error', no); });

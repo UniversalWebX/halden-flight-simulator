@@ -1,0 +1,48 @@
+{
+  "name": "halden-flight-simulator",
+  "productName": "Halden Flight Simulator",
+  "version": "1.0.0",
+  "description": "Halden Flight Simulator",
+  "author": "UniversalWebX",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "game": "node ../files.js windows game",
+    "start": "npm run game && electron .",
+    "dist": "npm run game && node build.js"
+  },
+  "build": {
+    "appId": "com.universalwebx.halden",
+    "files": [
+      "main.js",
+      "package.json",
+      "game/**/*"
+    ],
+    "electronLanguages": [
+      "en-US"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Halden Flight Simulator",
+      "artifactName": "Halden-Flight-Simulator-Setup.${ext}"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  }
+}
