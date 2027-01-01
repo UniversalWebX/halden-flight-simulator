@@ -136,6 +136,7 @@ The aircraft picker shows the game's own 3D models: drag one to turn it. `img/pl
   `js/canada.js` and `data/apt/` contain data derived from it. Tiles by [OpenFreeMap](https://openfreemap.org), schema by [OpenMapTiles](https://openmaptiles.org).
 - Elevation from [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/).
 - Live aircraft from [adsb.lol](https://adsb.lol) (ODbL).
+- Weather reports from [aviationweather.gov](https://aviationweather.gov), public domain.
 - Archivo typeface by Omnibus-Type, SIL Open Font License (`fonts/OFL.txt`).
 - Airports from [OurAirports](https://ourairports.com/data/), public domain.
 
@@ -192,7 +193,7 @@ the aircraft is put back in the air, paused, and the server works out a new cour
 
 ## Weather
 
-"Real weather" reads current conditions for the aircraft's position from [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0, no key needed): cloud, base, visibility, wind, gusts, pressure, rain, snow, thunder and snow on the ground. Pilots and controllers use the same reading. If the service does not answer, the game uses a few clouds and the wind from the menu.
+"Real weather" comes from the latest reports of almost 5,000 airports around the world (METAR), published by the US National Weather Service, [public domain and free for any lawful use](https://www.weather.gov/disclaimer). Our server downloads them in [one file](https://aviationweather.gov/data/api/) at most every five minutes (`server/metar.js`) and players ask our server. The sky comes from the nearest airport; wind, pressure and temperature are blended from the closest few. Pilots and controllers use the same reading. Far out at sea, or if nothing answers, the game uses a few clouds and the wind from the menu.
 
 ## Crashes
 

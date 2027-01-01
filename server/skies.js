@@ -1,8 +1,8 @@
 // Runs the shared sky (controllers and AI traffic) for each room, using the same code as the game. If it cannot load, the relay still works without it.
-const live = require('./live'), fs = require('fs'), path = require('path'), DIR = path.join(__dirname, 'sim'); let ok = false, why = '', buf = null; const at = new Map();
+const live = require('./live'), metar = require('./metar'), fs = require('fs'), path = require('path'), DIR = path.join(__dirname, 'sim'); let ok = false, why = '', buf = null; const at = new Map();
 try {
   for (const f of JSON.parse(fs.readFileSync(path.join(DIR, 'files.json'), 'utf8'))) { try { require('./sim/' + f + '.js'); } catch (e) { if (!['fleet', 'airlines', 'models', 'seaplanes', 'airframes', 'crash', 'airspace', 'physics', 'flightplan'].includes(f)) throw e; console.log('sky: skipped ' + f + ': ' + e.message); } }
-  buf = fs.readFileSync(path.join(DIR, 'layouts.txt')); let i = 0; while (i < buf.length) { const t = buf.indexOf(9, i), e = buf.indexOf(10, i); if (t < 0 || e < 0) break; at.set(buf.toString('latin1', i, t), [t + 1, e]); i = e + 1; } ok = !!(globalThis.FS && FS.Sim && FS.Control);
+  buf = fs.readFileSync(path.join(DIR, 'layouts.txt')); let i = 0; while (i < buf.length) { const t = buf.indexOf(9, i), e = buf.indexOf(10, i); if (t < 0 || e < 0) break; at.set(buf.toString('latin1', i, t), [t + 1, e]); i = e + 1; } ok = !!(globalThis.FS && FS.Sim && FS.Control); if (FS.Weather) FS.Weather.fetcher = (lat, lon) => metar.ask({ lat, lon });
   if (!ok) why = 'no controllers';
 } catch (e) { why = e.message; console.log('sky: off, ' + e.message); }
 const layout = id => { const p = at.get(id); return p ? JSON.parse(buf.toString('utf8', p[0], p[1])) : null; };
